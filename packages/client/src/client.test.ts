@@ -238,9 +238,30 @@ describe('reconnecting', () => {
     clock.advance(16_000)
     expect(host.status).toBe('reconnecting')
     network.frozen = false
-    clock.advance(6_100)
+    // Worst case: an attempt that stalled just before the link came back runs into its handshake timeout
+    // (6 s), then the longest backoff (5 s plus jitter) passes before the attempt that succeeds.
+    clock.advance(15_000)
     expect(host.status).toBe('open')
     expect(host.code).toBe(code)
+  })
+
+  it('gives up on a connection that opens but never answers, and keeps trying', () => {
+    boot({ limits: { handshakeTimeoutMs: 10 * 60_000 } }) // the server will not close it for us
+    network.frozen = true
+    const host = connect({ url: 'ws://tv.test/ws', role: 'host', WebSocket: network.WebSocket, timers: clock, storage: memory() })
+    opened.push(host)
+    clock.advance(5_999)
+    expect(host.status).toBe('connecting')
+    expect(network.sockets).toHaveLength(1)
+    clock.advance(1)
+    expect(host.status).toBe('reconnecting')
+    clock.advance(30_000)
+    expect(network.sockets.length).toBeGreaterThanOrEqual(3)
+    expect(host.status).toBe('reconnecting')
+    network.frozen = false
+    clock.advance(15_000)
+    expect(host.status).toBe('open')
+    expect(host.code).toMatch(/^[A-Z]{4}$/)
   })
 
   it('nudge() notices a dead link within seconds and reconnects at once when already waiting', () => {

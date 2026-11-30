@@ -46,6 +46,8 @@ export interface ConnectOptions {
   pingIntervalMs?: number
   /** Reconnect if the server has been silent this long. Default 25 000. */
   silenceTimeoutMs?: number
+  /** Give up on a connection attempt that has not completed its handshake after this long, and retry. Default 6 000. */
+  handshakeTimeoutMs?: number
 }
 
 export interface RoomState {
@@ -166,6 +168,7 @@ export function connect(options: ConnectOptions): RoomClient {
   const sessionKey = `${options.storageKey ?? 'tvgame'}:${options.role}`
   const pingIntervalMs = options.pingIntervalMs ?? 10_000
   const silenceTimeoutMs = options.silenceTimeoutMs ?? 25_000
+  const handshakeTimeoutMs = options.handshakeTimeoutMs ?? 6_000
   const role = options.role
   const wantedCode = options.code === undefined ? null : (normalizeRoomCode(options.code) ?? options.code)
 
@@ -179,6 +182,7 @@ export function connect(options: ConnectOptions): RoomClient {
   let reconnectTimer: unknown = null
   let pingTimer: unknown = null
   let nudgeTimer: unknown = null
+  let handshakeTimer: unknown = null
   let lastMessageAt = 0
   let messagesSeen = 0
 
@@ -248,8 +252,8 @@ export function connect(options: ConnectOptions): RoomClient {
   }
 
   function clearTimers(): void {
-    for (const handle of [reconnectTimer, pingTimer, nudgeTimer]) if (handle !== null) timers.clearTimeout(handle)
-    reconnectTimer = pingTimer = nudgeTimer = null
+    for (const handle of [reconnectTimer, pingTimer, nudgeTimer, handshakeTimer]) if (handle !== null) timers.clearTimeout(handle)
+    reconnectTimer = pingTimer = nudgeTimer = handshakeTimer = null
   }
 
   function resetGameState(): void {
@@ -353,6 +357,8 @@ export function connect(options: ConnectOptions): RoomClient {
         bound = true
         resuming = false
         attempt = 0
+        if (handshakeTimer !== null) timers.clearTimeout(handshakeTimer)
+        handshakeTimer = null
         code = message.code
         playerId = message.playerId ?? null
         join = message.join
@@ -459,6 +465,12 @@ export function connect(options: ConnectOptions): RoomClient {
     socket = ws
     bound = false
     resuming = false
+    // A link can be dead in a way that never produces a close event: the connection hangs while opening,
+    // or opens and then swallows everything. Without this timer the client would wait on it forever.
+    handshakeTimer = timers.setTimeout(() => {
+      handshakeTimer = null
+      if (socket === ws && !bound) dropSocket()
+    }, handshakeTimeoutMs)
     ws.onopen = () => {
       if (socket !== ws) return
       lastMessageAt = timers.now()
