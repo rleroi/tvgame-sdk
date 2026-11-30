@@ -1,0 +1,221 @@
+/*
+ * Host (TV) shell styles.
+ *
+ * TV-safe subset, floor Chromium 53: flexbox without gap, no grid, no aspect-ratio, no clamp()/min()/max(),
+ * no inset, no :is()/:where(), no 8-digit hex colours. Spacing uses margins.
+ * `npm run lint` checks this file against that list.
+ *
+ * Sizes are in rem. 1rem is 1/96 of the screen width (20px at 1920, 13.3px at 1280),
+ * so a layout drawn for 1920x1080 scales to any TV resolution.
+ */
+html {
+  font-size: 20px;
+  font-size: calc(100vw / 96);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: #0f1220;
+  color: #f2f4fb;
+  font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  line-height: 1.25;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tvg-host {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+}
+
+/* Title-safe area: some TVs still crop the outer few percent of the picture. */
+.tvg-safe {
+  position: absolute;
+  top: 5%;
+  right: 5%;
+  bottom: 5%;
+  left: 5%;
+  display: flex;
+  flex-direction: column;
+}
+
+.tvg-game-wrap,
+.tvg-game {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Splash */
+.tvg-splash {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+}
+
+.tvg-splash-text {
+  max-width: 60rem;
+  color: #aab3d1;
+  font-size: 3rem;
+  text-align: center;
+}
+
+/* Lobby */
+.tvg-lobby {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tvg-lobby-title {
+  color: #ffcc33;
+  font-size: 3.2rem;
+  font-weight: bold;
+  letter-spacing: 0.02em;
+}
+
+.tvg-lobby-main {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-height: 0;
+}
+
+.tvg-lobby-qr {
+  flex: 0 0 auto;
+  width: 24rem;
+  height: 24rem;
+  margin-right: 5rem;
+  padding: 0.8rem;
+  border-radius: 1.2rem;
+  background: #fff;
+}
+
+.tvg-qr {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tvg-lobby-how {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tvg-lobby-step {
+  font-size: 3.4rem;
+  font-weight: bold;
+}
+
+.tvg-lobby-or {
+  margin-top: 1.4rem;
+  color: #aab3d1;
+  font-size: 1.8rem;
+}
+
+.tvg-lobby-address {
+  font-size: 2.8rem;
+  word-break: break-all;
+}
+
+.tvg-lobby-code {
+  color: #ffcc33;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 7rem;
+  font-weight: bold;
+  letter-spacing: 0.25em;
+  line-height: 1.1;
+}
+
+.tvg-lobby-foot {
+  flex: 0 0 auto;
+  min-height: 7rem;
+}
+
+.tvg-players {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.tvg-player {
+  margin: 0 0.8rem 0.8rem 0;
+  padding: 0.5rem 1.2rem;
+  border-radius: 2rem;
+  background: #252b47;
+  font-size: 1.9rem;
+  white-space: nowrap;
+}
+
+.tvg-player-off {
+  opacity: 0.45;
+}
+
+.tvg-vip {
+  color: #ffcc33;
+}
+
+.tvg-hint {
+  color: #aab3d1;
+  font-size: 2rem;
+}
+
+/* Overlays */
+.tvg-badge {
+  position: absolute;
+  top: 2%;
+  right: 5%;
+  color: #7f89ab;
+  font-size: 1.1rem;
+}
+
+.tvg-badge b {
+  color: #c9d0e8;
+  letter-spacing: 0.15em;
+}
+
+.tvg-banner {
+  position: absolute;
+  top: 5%;
+  left: 50%;
+  padding: 0.6rem 2rem;
+  border-radius: 2rem;
+  background: #b3261e;
+  font-size: 1.6rem;
+  transform: translateX(-50%);
+}
+
+.tvg-notice {
+  padding: 1rem;
+  color: #ffb4ab;
+  font-size: 1.6rem;
+}
+
+.tvg-debug {
+  position: absolute;
+  bottom: 1%;
+  left: 1%;
+  max-width: 60%;
+  padding: 0.5rem 0.8rem;
+  background: #000;
+  color: #9fe6a0;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.8rem;
+  opacity: 0.85;
+  word-break: break-all;
+}
+
+.tvg-debug-error {
+  color: #ffb4ab;
+}

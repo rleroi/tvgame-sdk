@@ -1,0 +1,29 @@
+{
+  "files": [],
+  "references": [
+    {
+      "path": "packages/protocol"
+    },
+    {
+      "path": "packages/game"
+    },
+    {
+      "path": "packages/server"
+    },
+    {
+      "path": "packages/client"
+    },
+    {
+      "path": "packages/ui"
+    },
+    {
+      "path": "examples/quiz"
+    },
+    {
+      "path": "examples/pictionary"
+    },
+    {
+      "path": "apps/demo"
+    }
+  ]
+}

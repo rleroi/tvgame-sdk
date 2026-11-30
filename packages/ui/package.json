@@ -1,0 +1,44 @@
+{
+  "name": "@tvgame/ui",
+  "version": "0.1.0",
+  "description": "Optional Preact shells (host lobby, controller join) for tvgame.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "src/*.css"
+  ],
+  "exports": {
+    ".": {
+      "@tvgame/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./host": {
+      "@tvgame/source": "./src/host.tsx",
+      "types": "./dist/host.d.ts",
+      "default": "./dist/host.js"
+    },
+    "./controller": {
+      "@tvgame/source": "./src/controller.tsx",
+      "types": "./dist/controller.d.ts",
+      "default": "./dist/controller.js"
+    },
+    "./host.css": "./src/host.css",
+    "./controller.css": "./src/controller.css"
+  },
+  "dependencies": {
+    "@tvgame/client": "^0.1.0",
+    "@tvgame/protocol": "^0.1.0"
+  },
+  "peerDependencies": {
+    "preact": ">=10.19.0 <11"
+  },
+  "devDependencies": {
+    "preact": "^10.29.8"
+  }
+}

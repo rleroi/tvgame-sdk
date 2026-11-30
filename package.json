@@ -1,0 +1,37 @@
+{
+  "name": "tvgame",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SDK for party games shown on a TV and played from phones that join by QR code",
+  "workspaces": [
+    "packages/*",
+    "examples/*",
+    "apps/*",
+    "e2e"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @tvgame/demo",
+    "start": "npm run start -w @tvgame/demo",
+    "build": "tsc -b && npm run build:web -w @tvgame/demo",
+    "typecheck": "tsc -b && tsc -p apps/demo/tsconfig.web.json",
+    "test": "vitest run",
+    "lint": "oxlint && node scripts/check-deps.mjs && node scripts/check-tv-css.mjs",
+    "check:bundles": "node scripts/check-bundles.mjs",
+    "probe": "node apps/probe/server.mjs",
+    "e2e": "npm run build:web -w @tvgame/demo && npm run test -w @tvgame/e2e"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@vitejs/plugin-legacy": "^8.2.4",
+    "es-check": "^9.9.1",
+    "oxlint": "^1.96.0",
+    "terser": "^5.51.4",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
+  }
+}

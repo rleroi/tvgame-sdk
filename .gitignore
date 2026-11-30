@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.tsbuildinfo
+logs/
+test-results/
+playwright-report/
+.DS_Store
+.env
+.playwright-mcp/
+apps/webos/dist/

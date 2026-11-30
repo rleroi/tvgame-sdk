@@ -1,0 +1,17 @@
+{
+  // Type-checks the two browser entry points. Vite builds them; tsc only checks.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "composite": false,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false,
+    "noEmit": true,
+    // Stylesheets are imported for their side effect; Vite resolves them, TypeScript has nothing to check.
+    "noUncheckedSideEffectImports": false,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "include": ["host", "controller"]
+}

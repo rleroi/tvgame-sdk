@@ -1,0 +1,98 @@
+/* Quiz on the phone. */
+.quizc {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+}
+
+.quizc-center {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.quizc-center p {
+  margin: 0;
+}
+
+.quizc-big {
+  font-size: 34px;
+  font-weight: 700;
+}
+
+.quizc-right .quizc-big {
+  color: #9fe6a0;
+}
+
+.quizc-wrong .quizc-big {
+  color: #ffb4ab;
+}
+
+.quizc-status {
+  margin: 0;
+  color: #aab3d1;
+  text-align: center;
+}
+
+.quizc-choices {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-rows: repeat(4, minmax(64px, 1fr));
+  gap: 12px;
+}
+
+.quizc-choice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 14px;
+  color: #fff;
+  font: inherit;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.quizc-choice-0 {
+  background: #c62828;
+}
+.quizc-choice-1 {
+  background: #1565c0;
+}
+.quizc-choice-2 {
+  background: #9a6700;
+}
+.quizc-choice-3 {
+  background: #2e7d32;
+}
+
+.quizc-choice:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.quizc-choice.quizc-picked {
+  opacity: 1;
+  box-shadow: inset 0 0 0 4px #fff;
+}
+
+.quizc-choice:focus-visible {
+  outline: 3px solid #ffcc33;
+  outline-offset: 2px;
+}
+
+.quizc-letter {
+  flex: 0 0 auto;
+  width: 36px;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f1220;
+  line-height: 36px;
+  text-align: center;
+}

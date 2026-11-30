@@ -1,0 +1,44 @@
+{
+  "name": "@tvgame/example-pictionary",
+  "version": "0.1.0",
+  "description": "Pictionary demo game for tvgame (plain canvas views, no UI kit).",
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": [
+    "*.css"
+  ],
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "src/*.css"
+  ],
+  "private": true,
+  "exports": {
+    "./contract": {
+      "@tvgame/source": "./src/contract.ts",
+      "types": "./dist/contract.d.ts",
+      "default": "./dist/contract.js"
+    },
+    "./logic": {
+      "@tvgame/source": "./src/logic.ts",
+      "types": "./dist/logic.d.ts",
+      "default": "./dist/logic.js"
+    },
+    "./host": {
+      "@tvgame/source": "./src/host.ts",
+      "types": "./dist/host.d.ts",
+      "default": "./dist/host.js"
+    },
+    "./controller": {
+      "@tvgame/source": "./src/controller.ts",
+      "types": "./dist/controller.d.ts",
+      "default": "./dist/controller.js"
+    },
+    "./host.css": "./src/host.css",
+    "./controller.css": "./src/controller.css"
+  },
+  "dependencies": {
+    "@tvgame/client": "^0.1.0",
+    "@tvgame/game": "^0.1.0"
+  }
+}

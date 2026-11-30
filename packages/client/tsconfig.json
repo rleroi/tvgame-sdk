@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src", "outDir": "dist", "lib": ["ES2022", "DOM"] },
+  "include": ["src"],
+  "references": [
+    { "path": "../protocol" },
+    // Only the tests use these two: they run the client against a real room server in memory.
+    { "path": "../game" },
+    { "path": "../server" }
+  ]
+}

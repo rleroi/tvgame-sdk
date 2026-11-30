@@ -1,0 +1,135 @@
+/* Pictionary on the TV. TV-safe subset: flexbox without gap, no grid, no aspect-ratio. Sizes in rem (1rem = 1/96 screen width). */
+.pic {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-height: 0;
+}
+
+/* 4:3 board sized in rem so it fits the safe area of a 16:9 screen: 61 x 45.75. */
+.pic-board {
+  position: relative;
+  flex: 0 0 61rem;
+  width: 61rem;
+  height: 45.75rem;
+  overflow: hidden;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 0 0 0.4rem #252b47;
+  transition: box-shadow 0.2s;
+}
+
+.pic-board-flash {
+  box-shadow: 0 0 0 0.9rem #9fe6a0;
+}
+
+.pic-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.pic-overlay {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem;
+  background: #0f1220;
+  color: #f2f4fb;
+  font-size: 3.6rem;
+  font-weight: bold;
+  text-align: center;
+  opacity: 0.94;
+}
+
+.pic-side {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: 2.5rem;
+}
+
+.pic-turn {
+  color: #aab3d1;
+  font-size: 1.6rem;
+}
+
+.pic-drawer {
+  margin-top: 0.4rem;
+  font-size: 2.2rem;
+  font-weight: bold;
+}
+
+.pic-hint {
+  min-height: 3rem;
+  margin-top: 1rem;
+  color: #ffcc33;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 2.2rem;
+  font-weight: bold;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.pic-timer {
+  min-height: 5rem;
+  margin: 0.6rem 0;
+  font-size: 4.4rem;
+  font-weight: bold;
+}
+
+.pic-scores,
+.pic-feed {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pic-score {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.5rem;
+  padding: 0.5rem 0.9rem;
+  border-radius: 0.8rem;
+  background: #252b47;
+  font-size: 1.5rem;
+}
+
+.pic-score-name {
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pic-score-got,
+.pic-score-gain {
+  flex: 0 0 auto;
+  margin-left: 0.7rem;
+  color: #9fe6a0;
+}
+
+.pic-score-points {
+  flex: 0 0 auto;
+  margin-left: 0.7rem;
+  font-weight: bold;
+}
+
+.pic-feed {
+  margin-top: 1rem;
+}
+
+.pic-guess {
+  overflow: hidden;
+  color: #aab3d1;
+  font-size: 1.4rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

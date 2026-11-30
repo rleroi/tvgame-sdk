@@ -1,0 +1,39 @@
+{
+  "name": "@tvgame/server",
+  "version": "0.1.0",
+  "description": "Transport-agnostic room server for tvgame, with a Node ws adapter.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "src/*.css"
+  ],
+  "exports": {
+    ".": {
+      "@tvgame/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./node": {
+      "@tvgame/source": "./src/node.ts",
+      "types": "./dist/node.d.ts",
+      "default": "./dist/node.js"
+    },
+    "./testing": {
+      "@tvgame/source": "./src/testing.ts",
+      "types": "./dist/testing.d.ts",
+      "default": "./dist/testing.js"
+    }
+  },
+  "dependencies": {
+    "@tvgame/game": "^0.1.0",
+    "@tvgame/protocol": "^0.1.0",
+    "qrcode-generator": "^2.0.4",
+    "ws": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/ws": "^8.18.2"
+  }
+}

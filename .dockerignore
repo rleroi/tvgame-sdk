@@ -1,0 +1,10 @@
+.git
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+logs
+e2e/test-results
+.playwright-mcp
+Dockerfile
+.dockerignore

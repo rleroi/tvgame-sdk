@@ -1,0 +1,10 @@
+{
+  "name": "@tvgame/webos",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "LG webOS TV package for the tvgame host screen: a local shell that keeps the screen awake and shows the host page from the game server.",
+  "scripts": {
+    "package": "node build.mjs"
+  }
+}

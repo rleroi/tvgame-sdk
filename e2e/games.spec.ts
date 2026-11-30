@@ -1,0 +1,223 @@
+import { expect, test } from '@playwright/test'
+import { closeAll, expectNoErrors, inkOn, joinPhone, openTv } from './helpers.ts'
+import type { Screen } from './helpers.ts'
+
+const shots = 'test-results/screens'
+
+test('lobby fits a 1280x720 TV and shows a join address', async ({ browser }) => {
+  const tv = await openTv(browser, { width: 1280, height: 720 })
+  await expect(tv.page.getByText('Scan with your phone camera')).toBeVisible()
+  await expect(tv.page.getByRole('img', { name: /QR code to join room/ })).toBeVisible()
+  expect(tv.joinUrl).toMatch(new RegExp(`/j/${tv.code}$`))
+
+  // Nothing may spill outside the screen, and the code must sit inside the title-safe area.
+  const overflow = await tv.page.evaluate(() => ({
+    x: document.documentElement.scrollWidth - window.innerWidth,
+    y: document.documentElement.scrollHeight - window.innerHeight,
+  }))
+  expect(overflow).toEqual({ x: 0, y: 0 })
+  const box = (await tv.page.getByTestId('room-code').boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(1280 * 0.05)
+  expect(box.x + box.width).toBeLessThanOrEqual(1280 * 0.95)
+  expect(box.y + box.height).toBeLessThanOrEqual(720 * 0.95)
+
+  await tv.page.screenshot({ path: `${shots}/lobby-1280.png` })
+  expectNoErrors(tv)
+  await closeAll(tv)
+})
+
+test('a phone can type the address and code instead of scanning', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  await page.goto('/j')
+  await page.getByLabel('Room code').fill('zzzz')
+  await page.getByLabel('Your name').fill('Ann')
+  await page.getByRole('button', { name: 'Join' }).click()
+  await expect(page.getByRole('alert')).toHaveText('No room with that code.')
+
+  await page.getByLabel('Room code').fill(tv.code.toLowerCase())
+  await page.getByRole('button', { name: 'Join' }).click()
+  await expect(page.getByText('You are in, Ann')).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`/j/${tv.code}$`))
+  await expect(tv.page.locator('.tvg-player')).toHaveText(['Ann ★'])
+  await context.close()
+  await closeAll(tv)
+})
+
+test('quiz: three phones play a full game on the TV', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+  const cy = await joinPhone(browser, tv.joinUrl, 'Cy')
+  const phones = [ann, bob, cy]
+
+  await expect(tv.page.locator('.tvg-player')).toHaveText(['Ann ★', 'Bob', 'Cy'])
+  await expect(tv.page.getByText('Ann starts Quiz from the phone')).toBeVisible()
+  await expect(bob.page.getByText('Waiting for Ann to start Quiz.')).toBeVisible()
+  await tv.page.screenshot({ path: `${shots}/lobby-1920.png` })
+
+  await ann.page.getByRole('button', { name: 'Start Quiz' }).click()
+
+  for (let round = 1; round <= 5; round++) {
+    await expect(tv.page.getByText(`Question ${round} of 5`)).toBeVisible()
+    await expect(tv.page.locator('.quiz-choice')).toHaveCount(4)
+    if (round === 1) {
+      await expect(tv.page.getByText('0 of 3 answered')).toBeVisible()
+      await tv.page.screenshot({ path: `${shots}/quiz-question.png` })
+      await ann.page.screenshot({ path: `${shots}/quiz-phone-question.png` })
+    }
+    for (const [index, phone] of phones.entries()) {
+      await phone.page.locator('.quizc-choice').nth((round + index) % 4).click()
+    }
+    // Everyone answered, so the reveal comes at once instead of after the 15 s timer.
+    await expect(tv.page.locator('.quiz-foot')).toContainText('Answer:')
+    await expect(tv.page.locator('.quiz-choice-right')).toHaveCount(1)
+    await expect(ann.page.locator('.quizc-big')).toHaveText(/Correct|Wrong/)
+    if (round === 1) {
+      await tv.page.screenshot({ path: `${shots}/quiz-reveal.png` })
+      await ann.page.screenshot({ path: `${shots}/quiz-phone-reveal.png` })
+    }
+  }
+
+  await expect(tv.page.getByText('Final scores')).toBeVisible()
+  await expect(tv.page.locator('.quiz-score')).toHaveCount(3)
+  await expect(ann.page.getByText(/^(1st|2nd|3rd) of 3$/)).toBeVisible()
+  await tv.page.screenshot({ path: `${shots}/quiz-final.png` })
+
+  // The first player ends the game; everyone is back in the lobby.
+  await ann.page.getByRole('button', { name: 'End game' }).click()
+  await ann.page.getByRole('button', { name: 'End for everyone' }).click()
+  await expect(tv.page.getByText('Scan with your phone camera')).toBeVisible()
+  await expect(bob.page.getByText('You are in, Bob')).toBeVisible()
+
+  expectNoErrors(tv, ...phones)
+  await closeAll(tv, ...phones)
+})
+
+test('quiz: phone and TV reloads resume, and a latecomer joins mid-game', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+  await ann.page.getByRole('button', { name: 'Start Quiz' }).click()
+  await expect(tv.page.getByText('Question 1 of 5')).toBeVisible()
+  const question = await tv.page.getByTestId('quiz-question').textContent()
+
+  // Phone reload: straight back into the game, no name form.
+  await bob.page.reload()
+  await expect(bob.page.locator('.quizc-choice')).toHaveCount(4)
+  await expect(bob.page.locator('.tvc-bar-name')).toHaveText('Bob')
+
+  // Latecomer: the quiz allows joining mid-game.
+  const dee = await joinPhoneMidGame(browser, tv.joinUrl, 'Dee')
+  await expect(dee.page.locator('.quizc-choice')).toHaveCount(4)
+  await expect(tv.page.getByText('0 of 3 answered')).toBeVisible()
+
+  // TV reload: same room, same question.
+  await tv.page.reload()
+  await expect(tv.page.getByTestId('quiz-question')).toHaveText(question ?? '')
+  await expect(tv.page.locator('.tvg-badge')).toContainText(tv.code)
+
+  await bob.page.locator('.quizc-choice').first().click()
+  await expect(bob.page.getByText('Locked in: A')).toBeVisible()
+  await expect(tv.page.getByText('1 of 3 answered')).toBeVisible()
+
+  expectNoErrors(tv, ann, bob, dee)
+  await closeAll(tv, ann, bob, dee)
+})
+
+/** Like joinPhone, but the room is mid-game so there is no lobby greeting to wait for. */
+async function joinPhoneMidGame(browser: Parameters<typeof joinPhone>[0], joinUrl: string, name: string): Promise<Screen> {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  const page = await context.newPage()
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto(joinUrl)
+  await page.getByLabel('Your name').fill(name)
+  await page.getByRole('button', { name: 'Join' }).click()
+  return { context, page, errors }
+}
+
+test('pictionary: drawing reaches the TV, survives a TV reload, and guesses score', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+  const cy = await joinPhone(browser, tv.joinUrl, 'Cy')
+  const phones = [ann, bob, cy]
+
+  await ann.page.getByRole('radio', { name: 'Pictionary' }).click()
+  await expect(tv.page.getByText('Ann starts Pictionary from the phone')).toBeVisible()
+  await ann.page.getByRole('button', { name: 'Start Pictionary' }).click()
+  await expect(tv.page.locator('.pic-overlay')).toContainText('is picking a word')
+  await tv.page.screenshot({ path: `${shots}/pictionary-choosing.png` })
+
+  // Whoever was dealt the first turn sees the word choice.
+  let drawer: Screen | undefined
+  await expect(async () => {
+    for (const phone of phones) {
+      if (await phone.page.getByText('Pick a word to draw').isVisible()) drawer = phone
+    }
+    expect(drawer).toBeDefined()
+  }).toPass()
+  const guessers = phones.filter((phone) => phone !== drawer)
+
+  await drawer!.page.locator('.picc-option').first().click()
+  const label = await drawer!.page.getByTestId('pic-word').textContent()
+  const word = (label ?? '').replace(/^Draw: /, '')
+  expect(word.length).toBeGreaterThan(2)
+
+  // The TV and the guessers get blanks only.
+  const hint = await tv.page.getByTestId('pic-hint').textContent()
+  expect(hint).toMatch(/^[_ ]+$/)
+  for (const guesser of guessers) {
+    await expect(guesser.page.locator('.picc-hint')).toHaveText(/^[_ ]+$/)
+    expect(await guesser.page.content()).not.toContain(word)
+  }
+  expect(await tv.page.content()).not.toContain(word)
+  expect(await inkOn(tv.page, 'pic-canvas')).toBe(0)
+
+  // Draw a zigzag on the phone.
+  const pad = (await drawer!.page.getByTestId('pic-pad').boundingBox())!
+  const at = (fx: number, fy: number): [number, number] => [pad.x + pad.width * fx, pad.y + pad.height * fy]
+  await drawer!.page.mouse.move(...at(0.2, 0.3))
+  await drawer!.page.mouse.down()
+  for (const [fx, fy] of [[0.4, 0.7], [0.6, 0.3], [0.8, 0.7]] as const) await drawer!.page.mouse.move(...at(fx, fy), { steps: 12 })
+  await drawer!.page.mouse.up()
+
+  expect(await inkOn(drawer!.page, 'pic-pad')).toBeGreaterThan(500)
+  await expect.poll(() => inkOn(tv.page, 'pic-canvas')).toBeGreaterThan(500)
+  const inkBefore = await inkOn(tv.page, 'pic-canvas')
+  await tv.page.screenshot({ path: `${shots}/pictionary-drawing.png` })
+  await drawer!.page.screenshot({ path: `${shots}/pictionary-phone-drawing.png` })
+
+  // TV reload mid-round: the picture comes back, exactly once.
+  await tv.page.reload()
+  await expect.poll(() => inkOn(tv.page, 'pic-canvas')).toBe(inkBefore)
+
+  // A wrong guess shows on the TV; the right one scores and is never shown.
+  await guessers[0]!.page.getByLabel('Your guess').fill('a wild guess')
+  await guessers[0]!.page.getByRole('button', { name: 'Guess' }).click()
+  await expect(tv.page.locator('.pic-guess')).toHaveText([/a wild guess$/])
+  await expect(guessers[0]!.page.getByRole('status')).toHaveText('Not "a wild guess". Try again.')
+
+  await guessers[0]!.page.getByLabel('Your guess').fill(word.toUpperCase())
+  await guessers[0]!.page.getByLabel('Your guess').press('Enter')
+  await expect(guessers[0]!.page.getByText('You got it!')).toBeVisible()
+  await expect(tv.page.locator('.pic-score-got')).toHaveCount(1)
+  expect(await tv.page.content()).not.toContain(word)
+  await guessers[0]!.page.screenshot({ path: `${shots}/pictionary-phone-guessed.png` })
+
+  // Once the last guesser has it, the turn ends and the word is revealed to all.
+  await guessers[1]!.page.getByLabel('Your guess').fill(word)
+  await guessers[1]!.page.getByRole('button', { name: 'Guess' }).click()
+  await expect(tv.page.locator('.pic-overlay')).toHaveText(`It was: ${word}`)
+  await expect(tv.page.locator('.pic-score-gain')).toHaveCount(3)
+  await tv.page.screenshot({ path: `${shots}/pictionary-reveal.png` })
+
+  // Next turn: clean pad, someone else draws.
+  await expect(tv.page.getByText('Turn 2 of 3')).toBeVisible()
+  await expect.poll(() => inkOn(tv.page, 'pic-canvas')).toBe(0)
+
+  expectNoErrors(tv, ...phones)
+  await closeAll(tv, ...phones)
+})

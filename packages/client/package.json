@@ -1,0 +1,27 @@
+{
+  "name": "@tvgame/client",
+  "version": "0.1.0",
+  "description": "Framework-free room client for tvgame hosts and controllers.",
+  "type": "module",
+  "license": "UNLICENSED",
+  "sideEffects": false,
+  "files": [
+    "dist",
+    "!dist/**/*.test.*",
+    "src/*.css"
+  ],
+  "exports": {
+    ".": {
+      "@tvgame/source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "dependencies": {
+    "@tvgame/protocol": "^0.1.0"
+  },
+  "devDependencies": {
+    "@tvgame/game": "^0.1.0",
+    "@tvgame/server": "^0.1.0"
+  }
+}

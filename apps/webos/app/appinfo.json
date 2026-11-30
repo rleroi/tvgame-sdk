@@ -1,0 +1,12 @@
+{
+  "id": "com.tvgame.host",
+  "version": "0.1.0",
+  "vendor": "tvgame",
+  "type": "web",
+  "main": "index.html",
+  "title": "tvgame",
+  "icon": "icon.png",
+  "largeIcon": "largeIcon.png",
+  "bgColor": "#0f1220",
+  "resolution": "1920x1080"
+}

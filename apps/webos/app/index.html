@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>tvgame</title>
+<!--
+  Shell page of the LG webOS package. Hand-written ES5, no build step.
+
+  Why a shell: the TV's built-in browser starts its screensaver about two minutes after the last
+  remote key press, whatever the page does. Only a packaged app can talk to the TV's power service
+  and refuse the screensaver. This page does that, and shows the real host screen, served by the
+  game server, in a frame. It must stay loaded: if it navigated away, nobody would answer the TV.
+
+  __TVGAME_URL__ is replaced by build.mjs.
+-->
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0f1220; }
+  #app { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border: 0; }
+  #wait { position: absolute; left: 0; top: 40%; width: 100%; color: #aab3d1; font: 48px Arial, sans-serif; text-align: center; }
+  #wait small { display: block; margin-top: 24px; font-size: 28px; color: #7f89ab; }
+  #status { position: absolute; left: 1%; bottom: 1%; z-index: 2; padding: 6px 12px; background: #000; color: #9fe6a0; font: 20px 'Courier New', monospace; opacity: 0.85; display: none; }
+</style>
+</head>
+<body>
+<div id="wait">Looking for the game server<small id="wait-url"></small></div>
+<iframe id="app" allow="autoplay"></iframe>
+<div id="status"></div>
+<script>
+(function () {
+  'use strict';
+
+  var SERVER = '__TVGAME_URL__';
+  var POWER = 'luna://com.webos.service.tvpower/power/';
+  var base = SERVER.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  var statusEl = document.getElementById('status');
+  var hideTimer = null;
+
+  // ----- reporting: on screen for a few seconds, and to the server log -----
+  function report(message) {
+    statusEl.textContent = message;
+    statusEl.style.display = 'block';
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { statusEl.style.display = 'none'; }, 8000);
+    try {
+      var x = new XMLHttpRequest();
+      x.open('POST', base + 'api/clientlog', true);
+      // text/plain keeps this a "simple" cross-origin request: no preflight, and we do not need the reply.
+      x.setRequestHeader('Content-Type', 'text/plain');
+      x.send(JSON.stringify({ kind: 'webos-shell', message: message, ua: navigator.userAgent }));
+    } catch (e) { /* reporting must never break the shell */ }
+  }
+
+  // ----- screensaver veto -----
+  // The power service asks every registered client before it starts the screensaver; answering
+  // ack:false cancels it. Undocumented by LG but used by Kodi and other TV apps.
+  var bridges = [];
+  function luna(uri, params, keep, callback) {
+    var bridge = new PalmServiceBridge();
+    // A bridge that is garbage-collected stops delivering, so hold it until it has answered
+    // (or for good, when it is a subscription).
+    bridges.push(bridge);
+    bridge.onservicecallback = function (message) {
+      if (!keep) {
+        var at = bridges.indexOf(bridge);
+        if (at >= 0) bridges.splice(at, 1);
+      }
+      var reply;
+      try { reply = JSON.parse(message); } catch (e) { return; }
+      if (callback) callback(reply);
+    };
+    bridge.call(uri, JSON.stringify(params));
+  }
+
+  function keepAwake() {
+    if (typeof PalmServiceBridge === 'undefined') {
+      report('Not running as a webOS app: the screensaver cannot be held off');
+      return;
+    }
+    // The service refuses a client name it has seen before and offers no way to unregister,
+    // so each start of the app uses a fresh one.
+    var clientName = 'com.tvgame.host.' + new Date().getTime();
+    var vetoes = 0;
+    var registered = false;
+    luna(POWER + 'registerScreenSaverRequest', { subscribe: true, clientName: clientName }, true, function (reply) {
+      if (reply.timestamp !== undefined) {
+        vetoes++;
+        luna(POWER + 'responseScreenSaverRequest', { clientName: clientName, ack: false, timestamp: reply.timestamp }, false, null);
+        report('Screensaver held off (' + vetoes + ')');
+      } else if (reply.returnValue === false) {
+        report('Screensaver hold-off refused: ' + (reply.errorText || reply.errorCode || 'unknown error'));
+      } else if (!registered) {
+        registered = true;
+        report('Screensaver hold-off registered');
+      }
+    });
+  }
+
+  // ----- show the host screen once the server answers -----
+  document.getElementById('wait-url').textContent = SERVER;
+  function load() {
+    var x = new XMLHttpRequest();
+    var done = false;
+    function retry() {
+      if (done) return;
+      done = true;
+      setTimeout(load, 3000);
+    }
+    // /healthz answers with Access-Control-Allow-Origin: *, so this check works from the app's file:// origin.
+    x.open('GET', base + 'healthz', true);
+    x.timeout = 4000;
+    x.onload = function () {
+      if (done) return;
+      if (x.status >= 200 && x.status < 400) {
+        done = true;
+        document.getElementById('wait').style.display = 'none';
+        document.getElementById('app').src = SERVER;
+        report('Host screen loaded from ' + SERVER);
+      } else {
+        retry();
+      }
+    };
+    x.onerror = retry;
+    x.ontimeout = retry;
+    try { x.send(); } catch (e) { retry(); }
+  }
+
+  keepAwake();
+  load();
+})();
+</script>
+</body>
+</html>
