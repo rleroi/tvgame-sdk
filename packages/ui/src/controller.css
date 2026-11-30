@@ -17,12 +17,19 @@ body {
   touch-action: manipulation;
 }
 
-#app,
+/* A definite height at the top, then flex all the way down: the running game gets every pixel below the bar. */
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
 .tvc,
 .tvc-session {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  min-height: 100%;
+  min-height: 0;
 }
 
 .tvc-main {
@@ -30,6 +37,7 @@ body {
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
+  overflow-y: auto;
 }
 
 .tvg-game-wrap,
