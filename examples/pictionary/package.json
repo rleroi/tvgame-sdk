@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Pictionary demo game for tvgame (plain canvas views, no UI kit).",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": [
     "*.css"
   ],

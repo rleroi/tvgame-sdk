@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Transport-agnostic room server for tvgame, with a Node ws adapter.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": false,
   "files": [
     "dist",

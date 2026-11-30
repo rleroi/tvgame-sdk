@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Wire protocol types and codecs for tvgame rooms. Zero dependencies.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": false,
   "files": [
     "dist",

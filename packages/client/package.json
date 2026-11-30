@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Framework-free room client for tvgame hosts and controllers.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": false,
   "files": [
     "dist",

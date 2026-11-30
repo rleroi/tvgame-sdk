@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "defineGame and the pure GameSession runtime. No IO, no DOM.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": false,
   "files": [
     "dist",

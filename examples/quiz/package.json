@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Quiz demo game for tvgame (Preact views).",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": [
     "*.css"
   ],
