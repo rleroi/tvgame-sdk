@@ -23,6 +23,9 @@
       "path": "examples/pictionary"
     },
     {
+      "path": "examples/snakes"
+    },
+    {
       "path": "apps/demo"
     }
   ]

@@ -3,7 +3,8 @@
 An SDK for party games that are shown on a TV and played from phones. The TV shows a QR code, phones scan
 it and become controllers. No install on the phone.
 
-Two demo games ship with it: a quiz and a pictionary. They are deliberately rough; the framework is the product.
+Three demo games ship with it: a quiz, a pictionary and a multiplayer snake. They are deliberately rough;
+the framework is the product.
 
 ## How it works
 
@@ -55,9 +56,10 @@ packages/
   ui/         Optional Preact kit: TV lobby with QR, phone join flow, hooks.
 examples/
   quiz/        Preact views, built on the ui kit.
-  pictionary/  Plain DOM and canvas views, no ui kit.
+  pictionary/  Plain DOM and canvas views, no ui kit. Uses a stream for the drawing.
+  snakes/      Server-ticked arena game: the server moves every snake about seven times a second.
 apps/
-  demo/        Server + TV page + phone page for the two examples. Dockerfile at the repository root.
+  demo/        Server + TV page + phone page for the examples. Dockerfile at the repository root.
   probe/       One hand-written ES5 page that reports what a TV browser can do.
   webos/       LG webOS package for the TV page.
 ```
@@ -267,8 +269,12 @@ All adjustable through `createRoomServer({ limits })`.
 
 ## Not in scope yet
 
-Fast action games (they need a lower-latency transport than a server relay), sounds, accounts, saved
-rooms across restarts, more than one server instance, and polish of the two demo games.
+Twitch action games, sounds, accounts, saved rooms across restarts, more than one server instance, and
+polish of the demo games.
+
+On speed: every input travels phone, server, TV, and the server sends a fresh view after each step. That
+suits games that move in steps of about 100 ms or slower, like the snake demo. A game that needs input
+to show within a frame or two needs a different transport and is not covered.
 
 ## License
 
