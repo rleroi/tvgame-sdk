@@ -1,10 +1,27 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "rootDir": "server", "outDir": "dist/server", "types": ["node"] },
-  "include": ["server"],
+  "compilerOptions": {
+    "rootDir": "server",
+    "outDir": "dist/server",
+    "types": [
+      "node"
+    ]
+  },
+  "include": [
+    "server"
+  ],
   "references": [
-    { "path": "../../packages/server" },
-    { "path": "../../examples/quiz" },
-    { "path": "../../examples/pictionary" }
+    {
+      "path": "../../packages/server"
+    },
+    {
+      "path": "../../examples/quiz"
+    },
+    {
+      "path": "../../examples/pictionary"
+    },
+    {
+      "path": "../../examples/snakes"
+    }
   ]
 }

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { closeAll, expectNoErrors, inkOn, joinPhone, openTv } from './helpers.ts'
+import { closeAll, colourBox, expectNoErrors, inkOn, joinPhone, openTv } from './helpers.ts'
 import type { Screen } from './helpers.ts'
 
 const shots = 'test-results/screens'
@@ -220,4 +220,62 @@ test('pictionary: drawing reaches the TV, survives a TV reload, and guesses scor
 
   expectNoErrors(tv, ...phones)
   await closeAll(tv, ...phones)
+})
+
+test('snakes: phones steer, reversing is harmless, and a crash ends the round', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+  const GREEN: [number, number, number] = [0x66, 0xbb, 0x6a] // snake 1
+  const BLUE: [number, number, number] = [0x42, 0xa5, 0xf5] // snake 2
+
+  await ann.page.getByRole('radio', { name: 'Snakes' }).click()
+  await ann.page.getByRole('button', { name: 'Start Snakes' }).click()
+  await expect(tv.page.getByText('Round 1 of 3')).toBeVisible()
+  await expect(tv.page.getByTestId('snakes-overlay')).toHaveText(/^([123]|Go)$/)
+  await expect(ann.page.getByText('You are snake 1')).toBeVisible()
+  await expect(bob.page.getByText('You are snake 2')).toBeVisible()
+  await tv.page.screenshot({ path: `${shots}/snakes-countdown.png` })
+
+  // Countdown over: the overlay goes and both snakes are on the board, each on its own row.
+  await expect(tv.page.getByTestId('snakes-overlay')).toHaveCount(0)
+  const annStart = (await colourBox(tv.page, 'snakes-canvas', GREEN))!
+  const bobStart = (await colourBox(tv.page, 'snakes-canvas', BLUE))!
+  expect(annStart.count).toBeGreaterThan(3000)
+  expect(bobStart.count).toBeGreaterThan(3000)
+  expect(annStart.maxY).toBeLessThan(bobStart.minY)
+
+  // Up: the green snake climbs.
+  await ann.page.getByRole('button', { name: 'Up' }).click()
+  await expect.poll(async () => (await colourBox(tv.page, 'snakes-canvas', GREEN))?.minY).toBeLessThan(annStart.minY)
+
+  // Right, then the opposite direction several times: ignored, the snake lives and keeps going right.
+  await ann.page.getByRole('button', { name: 'Right' }).click()
+  for (let i = 0; i < 3; i++) await ann.page.getByRole('button', { name: 'Left' }).click()
+  const afterTurn = (await colourBox(tv.page, 'snakes-canvas', GREEN))!
+  await expect.poll(async () => (await colourBox(tv.page, 'snakes-canvas', GREEN))?.maxX).toBeGreaterThan(afterTurn.maxX + 36)
+  await expect(ann.page.getByTestId('snakes-status')).toHaveText(/^Length \d+, \d+ points$/)
+  await tv.page.screenshot({ path: `${shots}/snakes-running.png` })
+  await ann.page.screenshot({ path: `${shots}/snakes-phone.png` })
+
+  // Up into the top wall: Ann is out, Bob is the last one alive and wins the round.
+  await ann.page.getByRole('button', { name: 'Up' }).click()
+  await expect(tv.page.getByTestId('snakes-overlay')).toHaveText('Bob wins the round')
+  await expect(ann.page.getByTestId('snakes-status')).toHaveText('Round over')
+  await expect(bob.page.getByTestId('snakes-status')).toHaveText('You won the round')
+  await expect(ann.page.getByRole('button', { name: 'Up' })).toBeDisabled()
+  await expect(tv.page.locator('.snk-chip-out')).toHaveCount(1)
+  await expect(tv.page.locator('.snk-chip').nth(1).locator('.snk-chip-score')).toHaveText(/^[5-9]\d$/) // 50 bonus plus any food
+  await tv.page.screenshot({ path: `${shots}/snakes-round-over.png` })
+
+  // The next round starts by itself.
+  await expect(tv.page.getByText('Round 2 of 3')).toBeVisible()
+  await expect(ann.page.getByRole('button', { name: 'Up' })).toBeEnabled()
+
+  await ann.page.getByRole('button', { name: 'End game' }).click()
+  await ann.page.getByRole('button', { name: 'End for everyone' }).click()
+  await expect(tv.page.getByText('Scan with your phone camera')).toBeVisible()
+
+  expectNoErrors(tv, ann, bob)
+  await closeAll(tv, ann, bob)
 })

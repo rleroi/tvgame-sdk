@@ -1,5 +1,5 @@
 /**
- * Demo server: one process that runs the room server with both example games and serves
+ * Demo server: one process that runs the room server with the example games and serves
  * the TV page (/), the phone page (/j/) and the TV probe (/probe/).
  *
  * Environment:
@@ -19,6 +19,7 @@ import type { Duplex } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { pictionary } from '@tvgame/example-pictionary/logic'
 import { quiz } from '@tvgame/example-quiz/logic'
+import { snakes } from '@tvgame/example-snakes/logic'
 import { createRoomServer } from '@tvgame/server'
 import { attachWebSocket, clientLogHandler, serveStatic } from '@tvgame/server/node'
 import { WebSocketServer } from 'ws'
@@ -42,7 +43,7 @@ const probeRoot = [path.join(here, '../../probe/public'), path.join(here, '../..
 // ----- rooms -----------------------------------------------------------------
 
 const rooms = createRoomServer({
-  games: [quiz, pictionary],
+  games: [quiz, pictionary, snakes],
   log(entry) {
     if (entry.level === 'debug' && !debug) return
     const { level, msg, ...rest } = entry

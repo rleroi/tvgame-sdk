@@ -1,0 +1,85 @@
+/* Snakes on the phone. */
+.snkc {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 16px;
+  /* The whole surface takes swipes: no scrolling, zooming or text selection may start here. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.snkc p {
+  margin: 0;
+}
+
+.snkc-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.snkc-dot {
+  width: 36px;
+  border-radius: 50%;
+  color: #0f1220;
+  line-height: 36px;
+  text-align: center;
+}
+
+.snkc-status {
+  min-height: 24px;
+  color: #aab3d1;
+  font-variant-numeric: tabular-nums;
+}
+
+.snkc-pad {
+  display: grid;
+  grid-template-areas:
+    '. up .'
+    'left . right'
+    '. down .';
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  /* Square pad, as large as a phone held upright comfortably allows. */
+  width: min(100%, 340px, 52vh);
+  aspect-ratio: 1;
+}
+
+.snkc-arrow {
+  border: 0;
+  border-radius: 18px;
+  background: #2a3157;
+  color: #f2f4fb;
+  font-size: 34px;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.snkc-arrow:active:not(:disabled) {
+  background: #ffcc33;
+  color: #1b1600;
+}
+
+.snkc-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.snkc-arrow:focus-visible {
+  outline: 3px solid #ffcc33;
+  outline-offset: 2px;
+}
+
+.snkc-tip {
+  color: #7f89ab;
+  font-size: 14px;
+  text-align: center;
+}

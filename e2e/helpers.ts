@@ -67,3 +67,27 @@ export async function closeAll(...screens: Screen[]): Promise<void> {
 export function expectNoErrors(...screens: Screen[]): void {
   for (const screen of screens) expect(screen.errors).toEqual([])
 }
+
+/** Where pixels of one exact colour sit on a canvas, in canvas pixels. Null if there are none. */
+export async function colourBox(page: Page, testId: string, rgb: [number, number, number]): Promise<{ count: number; minX: number; minY: number; maxX: number; maxY: number } | null> {
+  return page.getByTestId(testId).evaluate((node, [r, g, b]) => {
+    const canvas = node as HTMLCanvasElement
+    const { data, width } = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height)
+    let count = 0
+    let minX = Infinity
+    let minY = Infinity
+    let maxX = -1
+    let maxY = -1
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] !== r || data[i + 1] !== g || data[i + 2] !== b) continue
+      const x = (i / 4) % width
+      const y = Math.floor(i / 4 / width)
+      count++
+      if (x < minX) minX = x
+      if (x > maxX) maxX = x
+      if (y < minY) minY = y
+      if (y > maxY) maxY = y
+    }
+    return count > 0 ? { count, minX, minY, maxX, maxY } : null
+  }, rgb)
+}
