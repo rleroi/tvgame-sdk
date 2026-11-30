@@ -279,3 +279,40 @@ test('snakes: phones steer, reversing is harmless, and a crash ends the round', 
   expectNoErrors(tv, ann, bob)
   await closeAll(tv, ann, bob)
 })
+
+test('reaction: a false start, a tap after green, and the result', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+
+  await ann.page.getByRole('radio', { name: 'Reaction' }).click()
+  await ann.page.getByRole('button', { name: 'Start Reaction' }).click()
+  const light = tv.page.getByTestId('reaction-light')
+  await expect(light).toHaveText('Wait for green')
+  await expect(bob.page.getByRole('status')).toHaveText('Tap when the TV turns green')
+
+  // Ann jumps the gun: she is out for the round and the TV says so.
+  await ann.page.getByRole('button', { name: 'Tap' }).click()
+  await expect(ann.page.getByRole('status')).toHaveText('Too early. You sit this round out')
+  await expect(ann.page.getByRole('button', { name: 'Tap' })).toBeDisabled()
+  await expect(tv.page.locator('.rx-foot')).toHaveText('Too early: Ann')
+
+  // Green comes two to five seconds after the round began. The phone gets no hint of it.
+  await expect(light).toHaveText('TAP!')
+  await expect(bob.page.getByRole('status')).toHaveText('Tap when the TV turns green')
+  await tv.page.screenshot({ path: `${shots}/reaction-go.png` })
+  await bob.page.screenshot({ path: `${shots}/reaction-phone.png` })
+
+  await bob.page.getByRole('button', { name: 'Tap' }).click()
+  await expect(bob.page.getByRole('status')).toHaveText(/^\d+ ms$/)
+  await expect(tv.page.locator('.rx-row')).toHaveText([/^Bob\d+ ms\+3$/, /^Anntoo early$/])
+  await expect(tv.page.locator('.rx-foot')).toHaveText(/^Next round in \d$/)
+  await expect(bob.page.locator('.rxc-score')).toHaveText('3 points')
+  await tv.page.screenshot({ path: `${shots}/reaction-result.png` })
+
+  await expect(tv.page.getByText('Round 2 of 5')).toBeVisible()
+  await expect(ann.page.getByRole('button', { name: 'Tap' })).toBeEnabled()
+
+  expectNoErrors(tv, ann, bob)
+  await closeAll(tv, ann, bob)
+})

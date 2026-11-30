@@ -22,6 +22,9 @@
     },
     {
       "path": "../../examples/snakes"
+    },
+    {
+      "path": "../../examples/reaction"
     }
   ]
 }

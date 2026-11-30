@@ -20,7 +20,7 @@
     "build": "tsc -b && npm run build:web -w @tvgame/demo",
     "typecheck": "tsc -b && tsc -p apps/demo/tsconfig.web.json",
     "test": "vitest run",
-    "lint": "oxlint && node scripts/check-deps.mjs && node scripts/check-tv-css.mjs",
+    "lint": "oxlint && node scripts/check-deps.mjs && node scripts/check-tv-css.mjs && node scripts/check-tutorial.mjs",
     "check:bundles": "node scripts/check-bundles.mjs",
     "probe": "node apps/probe/server.mjs",
     "e2e": "npm run build:web -w @tvgame/demo && npm run test -w @tvgame/e2e"

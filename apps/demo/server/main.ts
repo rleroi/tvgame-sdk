@@ -19,6 +19,7 @@ import type { Duplex } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { pictionary } from '@tvgame/example-pictionary/logic'
 import { quiz } from '@tvgame/example-quiz/logic'
+import { reaction } from '@tvgame/example-reaction/logic'
 import { snakes } from '@tvgame/example-snakes/logic'
 import { createRoomServer } from '@tvgame/server'
 import { attachWebSocket, clientLogHandler, serveStatic } from '@tvgame/server/node'
@@ -43,7 +44,7 @@ const probeRoot = [path.join(here, '../../probe/public'), path.join(here, '../..
 // ----- rooms -----------------------------------------------------------------
 
 const rooms = createRoomServer({
-  games: [quiz, pictionary, snakes],
+  games: [quiz, pictionary, snakes, reaction],
   log(entry) {
     if (entry.level === 'debug' && !debug) return
     const { level, msg, ...rest } = entry
