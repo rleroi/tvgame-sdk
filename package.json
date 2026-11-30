@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "SDK for party games shown on a TV and played from phones that join by QR code",
+  "license": "MIT",
   "workspaces": [
     "packages/*",
     "examples/*",

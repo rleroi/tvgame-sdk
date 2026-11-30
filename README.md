@@ -269,3 +269,7 @@ All adjustable through `createRoomServer({ limits })`.
 
 Fast action games (they need a lower-latency transport than a server relay), sounds, accounts, saved
 rooms across restarts, more than one server instance, and polish of the two demo games.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

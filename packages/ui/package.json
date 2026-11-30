@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Optional Preact shells (host lobby, controller join) for tvgame.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "sideEffects": [
     "*.css"
   ],
