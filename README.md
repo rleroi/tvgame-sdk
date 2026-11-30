@@ -3,8 +3,11 @@
 An SDK for party games that are shown on a TV and played from phones. The TV shows a QR code, phones scan
 it and become controllers. No install on the phone.
 
-Three demo games ship with it: a quiz, a pictionary and a multiplayer snake. They are deliberately rough;
-the framework is the product.
+Four demo games ship with it: a quiz, a pictionary, a multiplayer snake and a reaction game. They are
+deliberately rough; the framework is the product.
+
+New here and want to build a game? Follow the [tutorial](docs/tutorial.md): it builds the reaction game
+step by step, from an empty folder to a round on the TV.
 
 ## How it works
 
@@ -41,7 +44,7 @@ For development, `npm run dev` rebuilds the pages and restarts the server on eve
 | `npm test` | Unit and integration tests (game runtime, room server, client, both games). |
 | `npm run e2e` | Browser tests: one page as the TV, several as phones, real server. First run: `npx playwright install chromium`. |
 | `npm run typecheck` | TypeScript, all packages and both pages. |
-| `npm run lint` | Linter, dependency rules between packages, TV-safe CSS check. |
+| `npm run lint` | Linter, dependency rules between packages, TV-safe CSS check, tutorial code matches the real files. |
 | `npm run check:bundles` | After a build: TV bundle syntax level, missing-API scan, no game secrets in any bundle. |
 | `npm run probe` | Standalone TV probe page on port 8790 (see "TV compatibility"). |
 
@@ -58,6 +61,7 @@ examples/
   quiz/        Preact views, built on the ui kit.
   pictionary/  Plain DOM and canvas views, no ui kit. Uses a stream for the drawing.
   snakes/      Server-ticked arena game: the server moves every snake about seven times a second.
+  reaction/    The small game built in docs/tutorial.md.
 apps/
   demo/        Server + TV page + phone page for the examples. Dockerfile at the repository root.
   probe/       One hand-written ES5 page that reports what a TV browser can do.
@@ -81,6 +85,8 @@ on another transport by implementing the four-method `Connection` interface. Wri
 language from `PROTOCOL.md`.
 
 ## Writing a game
+
+This section is the short version. The [tutorial](docs/tutorial.md) is the long one, with a complete game.
 
 A game is one package with a contract and three entry points.
 
