@@ -8,6 +8,27 @@
  * Sizes are in rem. 1rem is 1/96 of the screen width (20px at 1920, 13.3px at 1280),
  * so a layout drawn for 1920x1080 scales to any TV resolution.
  */
+
+/*
+ * Theme. Every colour the shell uses comes from these custom properties, so an app can restyle it
+ * by setting them again in its own stylesheet (loaded after this one). Custom properties work on
+ * every TV engine the SDK supports (Chromium 49 and newer).
+ */
+:root {
+  --tvg-bg: #0f1220;
+  --tvg-text: #f2f4fb;
+  --tvg-muted: #aab3d1;
+  --tvg-faint: #7f89ab;
+  --tvg-surface: #252b47;
+  --tvg-surface-2: #2a3157;
+  --tvg-bar: #171b31;
+  --tvg-field: #1a1f38;
+  --tvg-border: #39416a;
+  --tvg-accent: #ffcc33;
+  --tvg-accent-ink: #1b1600;
+  --tvg-danger: #b3261e;
+}
+
 html {
   font-size: 20px;
   font-size: calc(100vw / 96);
@@ -21,8 +42,8 @@ body {
 }
 
 body {
-  background: #0f1220;
-  color: #f2f4fb;
+  background: var(--tvg-bg);
+  color: var(--tvg-text);
   font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
   line-height: 1.25;
   -webkit-font-smoothing: antialiased;
@@ -66,7 +87,7 @@ body {
 
 .tvg-splash-text {
   max-width: 60rem;
-  color: #aab3d1;
+  color: var(--tvg-muted);
   font-size: 3rem;
   text-align: center;
 }
@@ -80,7 +101,7 @@ body {
 }
 
 .tvg-lobby-title {
-  color: #ffcc33;
+  color: var(--tvg-accent);
   font-size: 3.2rem;
   font-weight: bold;
   letter-spacing: 0.02em;
@@ -121,7 +142,7 @@ body {
 
 .tvg-lobby-or {
   margin-top: 1.4rem;
-  color: #aab3d1;
+  color: var(--tvg-muted);
   font-size: 1.8rem;
 }
 
@@ -131,8 +152,7 @@ body {
 }
 
 .tvg-lobby-code {
-  color: #ffcc33;
-  font-family: 'Courier New', Courier, monospace;
+  color: var(--tvg-accent);
   font-size: 7rem;
   font-weight: bold;
   letter-spacing: 0.25em;
@@ -153,7 +173,7 @@ body {
   margin: 0 0.8rem 0.8rem 0;
   padding: 0.5rem 1.2rem;
   border-radius: 2rem;
-  background: #252b47;
+  background: var(--tvg-surface);
   font-size: 1.9rem;
   white-space: nowrap;
 }
@@ -163,11 +183,11 @@ body {
 }
 
 .tvg-vip {
-  color: #ffcc33;
+  color: var(--tvg-accent);
 }
 
 .tvg-hint {
-  color: #aab3d1;
+  color: var(--tvg-muted);
   font-size: 2rem;
 }
 
@@ -176,7 +196,7 @@ body {
   position: absolute;
   top: 2%;
   right: 5%;
-  color: #7f89ab;
+  color: var(--tvg-faint);
   font-size: 1.1rem;
 }
 
@@ -185,13 +205,30 @@ body {
   letter-spacing: 0.15em;
 }
 
+/* The TV's own link to the server is slow. Small and out of the way: it is a hint, not an alarm. */
+.tvg-signal {
+  position: absolute;
+  top: 2%;
+  left: 5%;
+  padding: 0.2rem 0.9rem;
+  border-radius: 2rem;
+  background: #5a3d00;
+  color: #ffd98a;
+  font-size: 1.1rem;
+}
+
+.tvg-signal-bad {
+  background: #5c1512;
+  color: #ffd9d4;
+}
+
 .tvg-banner {
   position: absolute;
   top: 5%;
   left: 50%;
   padding: 0.6rem 2rem;
   border-radius: 2rem;
-  background: #b3261e;
+  background: var(--tvg-danger);
   font-size: 1.6rem;
   transform: translateX(-50%);
 }

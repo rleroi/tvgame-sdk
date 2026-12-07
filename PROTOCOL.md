@@ -9,7 +9,9 @@ with WebSocket and JSON can implement a client.
 - One WebSocket per client, by default at `/ws`.
 - Text frames only. Each frame is one JSON object with a string field `t` (the message type).
 - A client may send at most 16 KiB per frame and, by default, 30 messages per second (burst 60).
-- The server closes a connection that sends nothing for 30 seconds. Clients ping every 10 seconds.
+- The server closes a connection that sends nothing for 30 seconds. The reference client pings every
+  2 seconds; a phone in a running game pings every second, and every 100 ms while its link shows slow
+  answers and its player is using the controls (see "Keeping a phone's radio awake" in the README).
 - A connection must send `create`, `join` or `resume` within 10 seconds of opening.
 
 ## Roles
