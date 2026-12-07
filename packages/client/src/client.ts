@@ -42,8 +42,22 @@ export interface ConnectOptions {
   storageKey?: string
   WebSocket?: WebSocketConstructor
   timers?: TimerApi
-  /** Default 10 000. */
+  /** How often the connection is measured. Default 2 000. */
   pingIntervalMs?: number
+  /**
+   * How often a player's device pings while its radio needs keeping awake. Default 100.
+   *
+   * A phone's Wi-Fi radio dozes between packets to save battery, and a tap made while it dozes
+   * leaves late. Steady traffic keeps it awake: measured on a phone with weak Wi-Fi, the typical
+   * round trip fell from 39 ms to 10 ms and the slow ones (95th percentile) from 139 ms to 48 ms.
+   *
+   * It is only done where it helps, to spare the battery and the server:
+   * - on phones, during a game (the TV is sent to constantly anyway);
+   * - once the ordinary measurements show slow answers, which a phone on good Wi-Fi never does;
+   * - while the player is using the controls: it pauses after KEEP_AWAKE_IDLE_MS without an action.
+   * Otherwise a phone in a game pings once a second.
+   */
+  playPingIntervalMs?: number
   /** Reconnect if the server has been silent this long. Default 25 000. */
   silenceTimeoutMs?: number
   /** Give up on a connection attempt that has not completed its handshake after this long, and retry. Default 6 000. */
@@ -70,8 +84,37 @@ export interface ClientError {
   fatal: boolean
 }
 
+/**
+ * How quickly this device and the server answer each other, judged from the last few round trips:
+ * - `good`: nothing a player would notice;
+ * - `slow`: answers regularly take a tenth of a second or more. Buttons feel late;
+ * - `bad`: a quarter of a second or more.
+ * It says nothing about other devices: a phone with a slow link does not make the TV's link slow.
+ */
+export type LinkQuality = 'good' | 'slow' | 'bad'
+
+/** Round trips, in ms, from which a link counts as slow and as bad. */
+export const LINK_SLOW_MS = 100
+export const LINK_BAD_MS = 250
+/** Round trips of this long back are looked at, and at least this many are needed before judging. */
+const LINK_WINDOW_MS = 16_000
+const LINK_MIN_SAMPLES = 4
+/** What counts is how slow the link regularly gets: the round trip that this share of them stay under. */
+const LINK_SHARE = 0.85
+/** A link only counts as better again once it is this much under the limit, so the judgement does not flicker. */
+const LINK_RECOVER = 0.7
+
+/** In a game, a phone measures this often until it has reason to do more. */
+const PLAY_PING_MS = 1_000
+/** Round trips from which a phone starts keeping its radio awake: well under "slow", so it acts before the player notices. */
+const KEEP_AWAKE_FROM_MS = 50
+/** Without an action for this long, keeping awake pauses; the next action starts it again. */
+const KEEP_AWAKE_IDLE_MS = 15_000
+
 export type ClientEvents = {
   status: [status: Status]
+  /** The link got better or worse. */
+  link: [quality: LinkQuality]
   /** The handshake completed (also after every reconnect). */
   welcome: []
   room: [room: RoomState]
@@ -95,6 +138,10 @@ export interface RoomClient {
   readonly view: GameView | null
   /** The error that stopped the client, if any. */
   readonly error: ClientError | null
+  /** How good the connection to the server is right now. `good` until enough has been measured. */
+  readonly link: LinkQuality
+  /** A typical recent round trip to the server in ms (the median), or null before the first measurement. */
+  readonly roundTripMs: number | null
   on<E extends keyof ClientEvents>(event: E, listener: (...args: ClientEvents[E]) => void): () => void
   /** Sends a game action. Returns false if it could not be sent (not connected). */
   act(action: string, payload?: unknown): boolean
@@ -166,7 +213,8 @@ export function connect(options: ConnectOptions): RoomClient {
   }
   const storage = options.storage === null ? memoryStorage() : (options.storage ?? defaultStorage())
   const sessionKey = `${options.storageKey ?? 'tvgame'}:${options.role}`
-  const pingIntervalMs = options.pingIntervalMs ?? 10_000
+  const pingIntervalMs = options.pingIntervalMs ?? 2_000
+  const playPingIntervalMs = options.playPingIntervalMs ?? 100
   const silenceTimeoutMs = options.silenceTimeoutMs ?? 25_000
   const handshakeTimeoutMs = options.handshakeTimeoutMs ?? 6_000
   const role = options.role
@@ -198,6 +246,11 @@ export function connect(options: ConnectOptions): RoomClient {
 
   let clockOffset = 0
   let bestRoundTrip = Infinity
+  let recentTrips: { at: number; ms: number }[] = []
+  let link: LinkQuality = 'good'
+  /** This game, the link has shown slow answers: keep the radio awake while the player plays. */
+  let keepAwake = false
+  let lastActAt = -Infinity
 
   // ----- storage ------------------------------------------------------------
 
@@ -371,7 +424,12 @@ export function connect(options: ConnectOptions): RoomClient {
         return
       case 'room': {
         const previousGame = room?.phase === 'playing' ? room.game : null
+        const wasPlaying = room?.phase === 'playing'
         room = { code: message.code, phase: message.phase, game: message.game, players: message.players }
+        // Each game finds out for itself whether the radio needs keeping awake.
+        if (message.phase !== 'playing') keepAwake = false
+        // A game began: measure more often from now, without waiting out the slow interval.
+        if (role === 'player' && !wasPlaying && message.phase === 'playing') ping()
         if (message.phase === 'lobby' || message.game !== previousGame) resetGameState()
         emitter.emit('room', room)
         return
@@ -396,6 +454,7 @@ export function connect(options: ConnectOptions): RoomClient {
       case 'pong': {
         const now = timers.now()
         const roundTrip = now - message.c
+        if (roundTrip >= 0) measured(roundTrip)
         // The fastest round trip has the least queueing in it, so it gives the best estimate.
         if (roundTrip >= 0 && roundTrip <= bestRoundTrip) {
           bestRoundTrip = roundTrip
@@ -414,11 +473,35 @@ export function connect(options: ConnectOptions): RoomClient {
     }
   }
 
+  /**
+   * Judges the link from the latest round trips. What counts is how slow it regularly gets, not how
+   * fast it can be, and one stray hiccup must not raise an alarm.
+   */
+  function measured(roundTrip: number): void {
+    const now = timers.now()
+    recentTrips.push({ at: now, ms: roundTrip })
+    while (recentTrips.length > 0 && now - recentTrips[0]!.at > LINK_WINDOW_MS) recentTrips.shift()
+    if (recentTrips.length < LINK_MIN_SAMPLES) return
+    const sorted = recentTrips.map((trip) => trip.ms).sort((a, b) => a - b)
+    const slowish = sorted[Math.max(0, Math.ceil(sorted.length * LINK_SHARE) - 1)]!
+    if (!keepAwake && role === 'player' && room?.phase === 'playing' && slowish >= KEEP_AWAKE_FROM_MS) {
+      keepAwake = true
+      ping()
+    }
+    const limit = (ms: number, worseThan: boolean): number => (worseThan ? ms * LINK_RECOVER : ms)
+    const next: LinkQuality = slowish >= limit(LINK_BAD_MS, link === 'bad') ? 'bad' : slowish >= limit(LINK_SLOW_MS, link !== 'good') ? 'slow' : 'good'
+    if (next === link) return
+    link = next
+    emitter.emit('link', link)
+  }
+
   // ----- connection ------------------------------------------------------------
 
   function ping(): void {
     if (pingTimer !== null) timers.clearTimeout(pingTimer)
-    pingTimer = timers.setTimeout(ping, pingIntervalMs)
+    const playing = role === 'player' && room?.phase === 'playing'
+    const awake = playing && keepAwake && timers.now() - lastActAt < KEEP_AWAKE_IDLE_MS
+    pingTimer = timers.setTimeout(ping, awake ? playPingIntervalMs : playing ? Math.min(PLAY_PING_MS, pingIntervalMs) : pingIntervalMs)
     if (timers.now() - lastMessageAt > silenceTimeoutMs) {
       dropSocket()
       return
@@ -458,6 +541,8 @@ export function connect(options: ConnectOptions): RoomClient {
     let ws: WebSocketLike
     try {
       ws = new SocketCtor!(options.url)
+      // A new connection is measured afresh. The last judgement stands until it has been.
+      recentTrips = []
     } catch {
       scheduleReconnect()
       return
@@ -558,11 +643,26 @@ export function connect(options: ConnectOptions): RoomClient {
     get error() {
       return lastError
     },
+    get link() {
+      return link
+    },
+    get roundTripMs() {
+      if (recentTrips.length === 0) return null
+      const sorted = recentTrips.map((trip) => trip.ms).sort((a, b) => a - b)
+      return sorted[Math.floor(sorted.length / 2)]!
+    },
     get streamGame() {
       return streamGame
     },
     on: (event, listener) => emitter.on(event, listener),
-    act: (action, payload) => sendBound(payload === undefined ? { t: 'act', a: action } : { t: 'act', a: action, p: payload }),
+    act(action, payload) {
+      const idle = timers.now() - lastActAt >= KEEP_AWAKE_IDLE_MS
+      lastActAt = timers.now()
+      const sent = sendBound(payload === undefined ? { t: 'act', a: action } : { t: 'act', a: action, p: payload })
+      // Back at the controls: pick the steady pings up again at once.
+      if (sent && idle && keepAwake) ping()
+      return sent
+    },
     lobby: {
       selectGame: (game) => sendBound({ t: 'lobby', a: 'selectGame', game }),
       start: () => sendBound({ t: 'lobby', a: 'start' }),

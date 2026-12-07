@@ -1,7 +1,7 @@
 import { connect } from '@tvgame/client'
-import type { RoomClient } from '@tvgame/client'
-import type { GameInfo, PlayerInfo } from '@tvgame/protocol'
-import type { JSX } from 'preact'
+import type { RoomClient, RoomState } from '@tvgame/client'
+import type { GameInfo, JoinInfo, PlayerInfo } from '@tvgame/protocol'
+import type { ComponentType, JSX } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { defaultSocketUrl, GameMount, Qr, typedJoinAddress, useRoomClient } from './common.tsx'
 import type { AnyGameClient } from './common.tsx'
@@ -19,6 +19,30 @@ export interface HostShellProps {
   title?: string
   /** Shows a panel with device and connection details. */
   debug?: boolean
+  /**
+   * Replaces the built-in lobby screen. The shell still owns the connection, the room and the
+   * running game; this component only draws the screen people see while they join.
+   */
+  lobby?: ComponentType<HostLobbyProps>
+}
+
+/** What a custom lobby is given. It is rendered again whenever any of it changes. */
+export interface HostLobbyProps {
+  room: RoomState
+  /** Address and QR code that phones join with. */
+  join: JoinInfo
+  /** Every game the server offers. `room.game` is the id of the one selected. */
+  games: readonly GameInfo[]
+  /** One line saying what the room is waiting for, for example "Ann starts Quiz from the phone". */
+  hint: string
+  /**
+   * Room control from the TV itself, for a remote, keyboard or mouse. The first player's phone can do
+   * the same; whichever acts last wins. The server refuses a start with too few or too many players.
+   */
+  actions: {
+    selectGame(id: string): void
+    start(): void
+  }
 }
 
 const RELOAD_FLAG = 'tvgame:reloaded-for-version'
@@ -79,7 +103,17 @@ export function HostShell(props: HostShellProps): JSX.Element {
         ) : !room || !client.join ? (
           <Splash text="Connecting" />
         ) : room.phase === 'lobby' ? (
-          <Lobby client={client} title={props.title ?? 'Game night'} />
+          props.lobby ? (
+            <props.lobby
+              room={room}
+              join={client.join}
+              games={client.games}
+              hint={lobbyHint(room.players, selectedGame(client))}
+              actions={{ selectGame: (id) => void client.lobby.selectGame(id), start: () => void client.lobby.start() }}
+            />
+          ) : (
+            <Lobby client={client} title={props.title ?? 'Game night'} />
+          )
         ) : game && room.game ? (
           <GameMount client={client} gameId={room.game} game={game} />
         ) : (
@@ -92,6 +126,12 @@ export function HostShell(props: HostShellProps): JSX.Element {
         </div>
       )}
       {client.status === 'reconnecting' && room && <div class="tvg-banner">Reconnecting</div>}
+      {client.link !== 'good' && client.status === 'open' && room && room.phase === 'playing' && (
+        // The TV's own link to the server is slow: everything on screen lags, for every player.
+        <div class={`tvg-signal tvg-signal-${client.link}`} data-testid="weak-signal">
+          Slow connection on this screen
+        </div>
+      )}
       {props.debug && <DebugPanel client={client} platform={platform} />}
     </div>
   )
@@ -103,6 +143,11 @@ function Splash({ text }: { text: string }): JSX.Element {
       <div class="tvg-splash-text">{text}</div>
     </div>
   )
+}
+
+function selectedGame(client: RoomClient): GameInfo | undefined {
+  const id = client.room?.game
+  return client.games.filter((game) => game.id === id)[0]
 }
 
 function lobbyHint(players: readonly PlayerInfo[], game: GameInfo | undefined): string {

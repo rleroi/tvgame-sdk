@@ -240,6 +240,42 @@ is unknown. LG's packaging tool also warns that newer webOS versions expect a `r
 - **Android TV / Google TV**: no browser on the device, so it needs a small WebView app.
 - **Roku, Apple TV**: cannot run web pages at all.
 
+
+## Shells: what an app can change
+
+`HostShell` (TV) and `ControllerShell` (phone) from `@tvgame/ui` own the connection, the room and the
+running game. An app changes how they look and what surrounds a game:
+
+- **Colours.** Every colour the shells use is a CSS custom property (`--tvg-bg`, `--tvg-text`,
+  `--tvg-accent`, `--tvg-bar`, `--tvg-popup` and so on, listed at the top of `host.css` and
+  `controller.css`). Set them again in a stylesheet loaded after the shell's.
+- **The TV lobby.** `<HostShell lobby={MyLobby} />` replaces the built-in lobby screen. The component
+  gets the room, the join address and QR code, the games, a one-line hint, and `actions`
+  (`selectGame`, `start`) for a remote, keyboard or mouse. See `HostLobbyProps`.
+- **The phone's top bar.** `<ControllerShell bar={...} />` adds controls to it, for example a
+  full-screen button.
+- **Advice on a weak connection.** `<ControllerShell connectionHelpUrl="..." />` adds a link to the
+  hint described below.
+
+## Connection quality
+
+Every client measures its own round trip to the server and judges it: `client.link` is `good`,
+`slow` (15% or more of the answers in the last 16 seconds took 100 ms or longer) or `bad` (250 ms);
+`client.roundTripMs` is the typical round trip; the `link` event fires when the judgement changes.
+During a game the shells show it: a small icon in the phone's bar, which opens a few lines of advice
+when tapped, and a small notice on the TV. Each device is judged on its own link only.
+
+### Keeping a phone's radio awake
+
+A phone's Wi-Fi radio dozes between packets to save battery, and a tap made while it dozes leaves
+late. Steady traffic keeps it awake. On one phone with weak Wi-Fi the typical round trip fell from
+39 ms to 10 ms, and the 95th percentile from 139 ms to 48 ms, when it pinged ten times a second.
+(One phone, two sessions: a strong hint, not a study.)
+
+The client therefore pings every 100 ms (`playPingIntervalMs`), but only where it helps: on a phone,
+during a game, once its ordinary once-a-second measurements show slow answers, and while its player
+is using the controls. A phone on good Wi-Fi never does it, and neither does the TV.
+
 ## Deploying
 
 One container, one port. It needs WebSocket support and, for phones outside your network, HTTPS.

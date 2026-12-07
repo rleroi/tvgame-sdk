@@ -20,6 +20,7 @@ export function useRoomClient(create: () => RoomClient, deps: readonly unknown[]
       client.on('welcome', () => rerender(0)),
       client.on('room', () => rerender(0)),
       client.on('error', () => rerender(0)),
+      client.on('link', () => rerender(0)),
     ]
     rerender(0)
     return () => {

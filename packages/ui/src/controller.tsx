@@ -1,7 +1,7 @@
 import { connect } from '@tvgame/client'
 import type { ClientError, RoomClient, StorageLike } from '@tvgame/client'
 import { MAX_NAME_LENGTH, normalizeRoomCode, ROOM_CODE_LENGTH } from '@tvgame/protocol'
-import type { JSX } from 'preact'
+import type { ComponentChildren, JSX } from 'preact'
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { defaultSocketUrl, GameMount, useRoomClient } from './common.tsx'
 import type { AnyGameClient } from './common.tsx'
@@ -17,6 +17,10 @@ export interface ControllerShellProps {
   title?: string
   /** Called with the room code in use, so the app can keep the address bar in step. */
   onCode?: (code: string | null) => void
+  /** Extra controls for the bar at the top of a joined phone, for example a full-screen button. */
+  bar?: ComponentChildren
+  /** A page with advice about Wi-Fi, linked from the weak-connection hint. Opens in a new tab. No link without it. */
+  connectionHelpUrl?: string
 }
 
 interface Attempt {
@@ -82,6 +86,8 @@ export function ControllerShell(props: ControllerShellProps): JSX.Element {
           url={props.url ?? defaultSocketUrl()}
           storage={storage}
           games={props.games}
+          bar={props.bar}
+          connectionHelpUrl={props.connectionHelpUrl}
           keepAwake={platform.keepAwake}
           onStopped={(error, left) => {
             setAttempt(null)
@@ -158,6 +164,8 @@ interface SessionProps {
   url: string
   storage: StorageLike | null
   games: Record<string, AnyGameClient<'player'>>
+  bar?: ComponentChildren
+  connectionHelpUrl?: string
   keepAwake: (on: boolean) => void
   onStopped: (error: ClientError | null, left: boolean) => void
 }
@@ -213,6 +221,9 @@ function Session(props: SessionProps): JSX.Element {
       <header class="tvc-bar">
         <span class="tvc-bar-name">{me.name}</span>
         <span class="tvc-bar-code">{room.code}</span>
+        {/* Only during a game: that is when it matters, and when the phone pings steadily enough to judge fairly. */}
+        {client.link !== 'good' && client.status === 'open' && room.phase === 'playing' && <WeakSignal bad={client.link === 'bad'} roundTripMs={client.roundTripMs} helpUrl={props.connectionHelpUrl} />}
+        {props.bar}
         {room.phase === 'playing' && me.vip && <EndButton onEnd={() => client.lobby.end()} />}
       </header>
       {client.status === 'reconnecting' && <div class="tvc-banner">Reconnecting</div>}
@@ -244,6 +255,55 @@ function Session(props: SessionProps): JSX.Element {
         )}
       </main>
     </div>
+  )
+}
+
+/**
+ * Shown in the bar while this phone's own link to the server is slow: its buttons will feel late,
+ * whatever the TV does. Tapping it says so, and what to try.
+ */
+function WeakSignal({ bad, roundTripMs, helpUrl }: { bad: boolean; roundTripMs: number | null; helpUrl?: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  return (
+    <>
+      <button
+        type="button"
+        class={`tvc-signal${bad ? ' tvc-signal-bad' : ''}`}
+        aria-label="Weak connection on this phone"
+        aria-expanded={open}
+        data-testid="weak-signal"
+        onClick={() => setOpen(!open)}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+          <path d="M2.5 9.5a14 14 0 0 1 19 0" opacity="0.35" />
+          <path d="M6 13a9 9 0 0 1 12 0" opacity="0.35" />
+          <path d="M9.5 16.5a4 4 0 0 1 5 0" />
+          <path d="M12 20h.01" />
+          <path d="M19.5 14v4M19.5 21h.01" />
+        </svg>
+      </button>
+      {open && (
+        <div class="tvc-signal-tip" role="dialog" aria-label="Weak connection">
+          <p class="tvc-signal-title">Weak connection on this phone</p>
+          <p>Your taps may reach the game late{roundTripMs !== null ? ` (answers take about ${Math.round(roundTripMs)} ms)` : ''}. It is this phone's Wi-Fi, not the TV.</p>
+          <ul>
+            <li>Move closer to the Wi-Fi router.</li>
+            <li>Use the 5 GHz network if there is one.</li>
+            <li>Turn off battery saver, and stop downloads or video on this phone.</li>
+          </ul>
+          <div class="tvc-signal-actions">
+            {helpUrl && (
+              <a class="tvc-signal-link" href={helpUrl} target="_blank" rel="noopener noreferrer">
+                More tips
+              </a>
+            )}
+            <button type="button" class="tvc-button tvc-button-small" onClick={() => setOpen(false)}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
+    </>
   )
 }
 

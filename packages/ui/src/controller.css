@@ -1,4 +1,27 @@
 /* Controller (phone) shell styles. Phones run current browsers, so no TV restrictions apply here. */
+
+/*
+ * Theme. Every colour the shell uses comes from these custom properties, so an app can restyle it
+ * by setting them again in its own stylesheet (loaded after this one). Custom properties work on
+ * every TV engine the SDK supports (Chromium 49 and newer).
+ */
+:root {
+  --tvg-bg: #0f1220;
+  --tvg-text: #f2f4fb;
+  --tvg-muted: #aab3d1;
+  --tvg-faint: #7f89ab;
+  --tvg-surface: #252b47;
+  --tvg-surface-2: #2a3157;
+  --tvg-bar: #171b31;
+  /* Background of anything that pops up over the game. Keep it opaque. */
+  --tvg-popup: #171b31;
+  --tvg-field: #1a1f38;
+  --tvg-border: #39416a;
+  --tvg-accent: #ffcc33;
+  --tvg-accent-ink: #1b1600;
+  --tvg-danger: #b3261e;
+}
+
 html,
 body {
   height: 100%;
@@ -6,8 +29,8 @@ body {
 }
 
 body {
-  background: #0f1220;
-  color: #f2f4fb;
+  background: var(--tvg-bg);
+  color: var(--tvg-text);
   font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   font-size: 17px;
   line-height: 1.35;
@@ -68,7 +91,7 @@ body {
 
 .tvc-title {
   margin: 0 0 6px;
-  color: #ffcc33;
+  color: var(--tvg-accent);
   font-size: 30px;
 }
 
@@ -76,7 +99,7 @@ body {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  color: #aab3d1;
+  color: var(--tvg-muted);
   font-size: 15px;
 }
 
@@ -84,21 +107,20 @@ body {
   box-sizing: border-box;
   width: 100%;
   padding: 14px;
-  border: 2px solid #39416a;
+  border: 2px solid var(--tvg-border);
   border-radius: 12px;
-  background: #1a1f38;
-  color: #f2f4fb;
+  background: var(--tvg-field);
+  color: var(--tvg-text);
   /* 16px or more stops iOS from zooming the page when the field is focused. */
   font-size: 20px;
 }
 
 .tvc-input:focus {
-  border-color: #ffcc33;
+  border-color: var(--tvg-accent);
   outline: none;
 }
 
 .tvc-input-code {
-  font-family: ui-monospace, 'Courier New', monospace;
   font-size: 30px;
   font-weight: bold;
   letter-spacing: 0.3em;
@@ -119,8 +141,8 @@ body {
   padding: 14px 18px;
   border: 0;
   border-radius: 12px;
-  background: #2a3157;
-  color: #f2f4fb;
+  background: var(--tvg-surface-2);
+  color: var(--tvg-text);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -138,13 +160,13 @@ body {
 
 .tvc-button:focus-visible,
 .tvc-link:focus-visible {
-  outline: 3px solid #ffcc33;
+  outline: 3px solid var(--tvg-accent);
   outline-offset: 2px;
 }
 
 .tvc-button-main {
-  background: #ffcc33;
-  color: #1b1600;
+  background: var(--tvg-accent);
+  color: var(--tvg-accent-ink);
   font-size: 20px;
 }
 
@@ -155,7 +177,7 @@ body {
 }
 
 .tvc-button-danger {
-  background: #b3261e;
+  background: var(--tvg-danger);
 }
 
 .tvc-link {
@@ -164,7 +186,7 @@ body {
   padding: 10px;
   border: 0;
   background: none;
-  color: #aab3d1;
+  color: var(--tvg-muted);
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
@@ -178,7 +200,9 @@ body {
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: #171b31;
+  background: var(--tvg-bar);
+  /* Anchor for the weak-connection hint that hangs under it. */
+  position: relative;
 }
 
 .tvc-bar-name {
@@ -190,9 +214,73 @@ body {
 }
 
 .tvc-bar-code {
-  color: #aab3d1;
-  font-family: ui-monospace, 'Courier New', monospace;
+  color: var(--tvg-muted);
   letter-spacing: 0.15em;
+}
+
+.tvc-signal {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #ffb74d;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tvc-signal:focus-visible {
+  outline: 3px solid var(--tvg-accent);
+  outline-offset: 2px;
+}
+
+/* Hangs under the bar, over the game. */
+.tvc-signal-tip {
+  position: absolute;
+  top: 100%;
+  right: 8px;
+  left: 8px;
+  z-index: 10;
+  max-width: 420px;
+  margin: 6px 0 0 auto;
+  padding: 14px 16px;
+  border: 1px solid var(--tvg-border);
+  border-radius: 14px;
+  /* Lies over the game, so it must not be see-through even when the theme's bar is. */
+  background: var(--tvg-popup);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  color: var(--tvg-text);
+  font-size: 15px;
+}
+
+.tvc-signal-tip p {
+  margin: 0 0 8px;
+}
+
+.tvc-signal-tip ul {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: var(--tvg-muted);
+}
+
+.tvc-signal-title {
+  font-weight: 700;
+}
+
+.tvc-signal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+}
+
+.tvc-signal-link {
+  color: var(--tvg-accent);
+}
+
+.tvc-signal-bad {
+  color: #ff6b5e;
 }
 
 .tvc-confirm {
@@ -203,7 +291,7 @@ body {
 
 .tvc-banner {
   padding: 6px 14px;
-  background: #b3261e;
+  background: var(--tvg-danger);
   text-align: center;
 }
 
@@ -211,7 +299,7 @@ body {
   margin: 10px 14px 0;
   padding: 10px 12px;
   border-radius: 10px;
-  background: #39416a;
+  background: var(--tvg-border);
 }
 
 .tvc-center {
@@ -254,7 +342,7 @@ body {
 .tvc-players li {
   padding: 6px 12px;
   border-radius: 20px;
-  background: #252b47;
+  background: var(--tvg-surface);
 }
 
 .tvc-off {
@@ -269,7 +357,7 @@ body {
 
 .tvc-vip p {
   margin: 0;
-  color: #aab3d1;
+  color: var(--tvg-muted);
 }
 
 .tvc-games {
@@ -283,12 +371,12 @@ body {
 }
 
 .tvc-game-on {
-  box-shadow: inset 0 0 0 3px #ffcc33;
+  box-shadow: inset 0 0 0 3px var(--tvg-accent);
 }
 
 .tvc-hint {
   margin: 0;
-  color: #aab3d1;
+  color: var(--tvg-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,6 @@
-export { connect } from './client.ts'
+export { connect, LINK_BAD_MS, LINK_SLOW_MS } from './client.ts'
 export type {
+  LinkQuality,
   ClientError,
   ClientEvents,
   ConnectOptions,

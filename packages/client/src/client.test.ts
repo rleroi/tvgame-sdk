@@ -4,7 +4,7 @@ import type { RoomServer, RoomServerOptions } from '@tvgame/server'
 import { createManualClock, createMemoryNetwork } from '@tvgame/server/testing'
 import type { ManualClock, MemoryNetwork } from '@tvgame/server/testing'
 import { afterEach, describe, expect, it } from 'vitest'
-import { connect, createGameHandle } from './index.ts'
+import { connect, createGameHandle, LINK_BAD_MS, LINK_SLOW_MS } from './index.ts'
 import type { ClientError, ConnectOptions, RoomClient, StorageLike, TimerApi } from './index.ts'
 
 interface HitContract {
@@ -396,6 +396,136 @@ describe('clock', () => {
     expect(Math.abs(host.serverNow() - clock.now())).toBeLessThanOrEqual(1)
     clock.advance(25_000)
     expect(Math.abs(host.serverNow() - clock.now())).toBeLessThanOrEqual(1)
+  })
+})
+
+describe('link quality', () => {
+  /** The test network, with every message from the server arriving `lag()` ms late. */
+  function laggy(lag: () => number): ConnectOptions['WebSocket'] {
+    const Real = network.WebSocket
+    return function (this: unknown, url: string) {
+      const ws = new Real(url)
+      let handler: ((event: { data: unknown }) => void) | null = null
+      Object.defineProperty(ws, 'onmessage', {
+        get: () => (event: { data: unknown }) => void clock.setTimeout(() => handler?.(event), lag()),
+        set(next: typeof handler) {
+          handler = next
+        },
+      })
+      return ws
+    } as unknown as ConnectOptions['WebSocket']
+  }
+
+  it('is good on a quick link and says how long a round trip takes', () => {
+    boot()
+    const seen: string[] = []
+    const host = open({ role: 'host', WebSocket: laggy(() => 12) })
+    host.on('link', (quality) => seen.push(quality))
+    clock.advance(100)
+    expect(host.status).toBe('open')
+    clock.advance(20_000)
+    expect(host.link).toBe('good')
+    expect(host.roundTripMs).toBe(12)
+    expect(seen).toEqual([])
+  })
+
+  it('turns slow, then bad, as answers come late, and good again only once clearly better', () => {
+    boot()
+    let lag = 10
+    const seen: string[] = []
+    const host = open({ role: 'host', WebSocket: laggy(() => lag) })
+    host.on('link', (quality) => seen.push(quality))
+    clock.advance(20_000)
+    expect(host.link).toBe('good')
+
+    // One stray hiccup among quick answers is not a slow link.
+    lag = 400
+    clock.advance(2_000)
+    lag = 10
+    clock.advance(10_000)
+    expect(seen).toEqual([])
+
+    lag = LINK_SLOW_MS + 30
+    clock.advance(6_000)
+    expect(host.link).toBe('slow')
+    lag = LINK_BAD_MS + 50
+    clock.advance(6_000)
+    expect(host.link).toBe('bad')
+    // Just under the limit is not yet "better": it has to be clearly so.
+    lag = LINK_SLOW_MS - 10
+    clock.advance(30_000)
+    expect(host.link).toBe('slow')
+    lag = 20
+    clock.advance(30_000)
+    expect(host.link).toBe('good')
+    expect(seen).toEqual(['slow', 'bad', 'slow', 'good'])
+  })
+
+  it('keeps a phone awake with steady pings only in a game, on a slow link, while the player plays', () => {
+    boot()
+    /** The test network with answers arriving `lag` ms late, counting the pings sent. */
+    const wire = (count: { pings: number }, lag: number): ConnectOptions['WebSocket'] => {
+      const Lagging = laggy(() => lag) as unknown as new (url: string) => { send(data: string): void }
+      return function (this: unknown, url: string) {
+        const ws = new Lagging(url)
+        const send = ws.send.bind(ws)
+        ws.send = (data: string) => {
+          if (data.includes('"t":"ping"')) count.pings++
+          send(data)
+        }
+        return ws
+      } as unknown as ConnectOptions['WebSocket']
+    }
+    const counts = { tv: { pings: 0 }, ann: { pings: 0 }, bob: { pings: 0 } }
+    const host = open({ role: 'host', WebSocket: wire(counts.tv, 80) })
+    clock.advance(200)
+    const ann = open({ role: 'player', code: host.code!, name: 'Ann', WebSocket: wire(counts.ann, 80) })
+    const bob = open({ role: 'player', code: host.code!, name: 'Bob', WebSocket: wire(counts.bob, 5) })
+    clock.advance(200)
+    const during = (ms: number): number[] => {
+      const before = [counts.tv.pings, counts.ann.pings, counts.bob.pings]
+      clock.advance(ms)
+      return [counts.tv.pings - before[0]!, counts.ann.pings - before[1]!, counts.bob.pings - before[2]!]
+    }
+    // Lobby: everybody measures every two seconds, slow link or not.
+    expect(during(10_000)).toEqual([5, 5, 5])
+
+    ann.lobby.start()
+    clock.advance(200)
+    expect(host.room!.phase).toBe('playing')
+    // In a game the phones measure every second. Ann's slow link is noticed within a few of those.
+    during(5_000)
+    // Nobody has touched anything yet: no steady pings, even for Ann.
+    expect(during(10_000)).toEqual([5, 10, 10])
+
+    // Ann plays: her phone now pings ten times a second. Bob plays too, but his link is quick. The TV never does.
+    ann.act('hit')
+    bob.act('hit')
+    const [tv, slow, quick] = during(10_000)
+    expect(tv).toBe(5)
+    expect(slow).toBeGreaterThanOrEqual(95)
+    expect(slow).toBeLessThanOrEqual(101)
+    expect(quick).toBe(10)
+    // She puts the phone down: after a while it goes back to once a second...
+    during(6_000)
+    expect(during(10_000)).toEqual([5, 10, 10])
+    // ...and is back at it with her next move.
+    ann.act('hit')
+    expect(during(5_000)[1]).toBeGreaterThanOrEqual(47)
+    expect(ann.status).toBe('open')
+
+    // Game over: back to the lobby rate, and the next game starts from scratch.
+    ann.lobby.end()
+    clock.advance(2_500)
+    expect(during(10_000)).toEqual([5, 5, 5])
+  })
+
+  it('still reads the clock right with frequent pings', () => {
+    boot()
+    const host = open({ role: 'host' })
+    clock.advance(60_000)
+    expect(Math.abs(host.serverNow() - clock.now())).toBeLessThanOrEqual(1)
+    expect(host.status).toBe('open')
   })
 })
 
