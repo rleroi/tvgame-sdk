@@ -749,7 +749,7 @@ import { reaction } from '@tvgame/example-reaction/logic'
 
 <!-- from: apps/demo/server/main.ts -->
 ```ts
-  games: [quiz, pictionary, snakes, reaction],
+  games: [quiz, pictionary, snakes, reaction, flap],
 ```
 
 The TV view and its styles, in the TV page:
@@ -766,7 +766,7 @@ import '@tvgame/example-reaction/host.css'
 
 <!-- from: apps/demo/host/main.tsx -->
 ```tsx
-render(<HostShell title="tvgame demo" games={{ quiz, pictionary, snakes, reaction }} debug={debug} />, document.getElementById('app')!)
+render(<HostShell title="tvgame demo" games={{ quiz, pictionary, snakes, reaction, flap }} debug={debug} />, document.getElementById('app')!)
 ```
 
 The phone view and its styles, in the phone page:
@@ -783,7 +783,7 @@ import '@tvgame/example-reaction/controller.css'
 
 <!-- from: apps/demo/controller/main.tsx -->
 ```tsx
-    games={{ quiz, pictionary, snakes, reaction }}
+    games={{ quiz, pictionary, snakes, reaction, flap }}
 ```
 
 The key in both `games` maps must equal the game's `id`.

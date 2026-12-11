@@ -61,6 +61,7 @@ examples/
   quiz/        Preact views, built on the ui kit.
   pictionary/  Plain DOM and canvas views, no ui kit. Uses a stream for the drawing.
   snakes/      Server-ticked arena game: the server moves every snake about seven times a second.
+  flap/        One-button flying game: the server steps 20 times a second and the TV draws the frames in between.
   reaction/    The small game built in docs/tutorial.md.
 apps/
   demo/        Server + TV page + phone page for the examples. Dockerfile at the repository root.

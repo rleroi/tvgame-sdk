@@ -24,6 +24,9 @@
       "path": "../../examples/snakes"
     },
     {
+      "path": "../../examples/flap"
+    },
+    {
       "path": "../../examples/reaction"
     }
   ]

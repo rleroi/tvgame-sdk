@@ -1,0 +1,12 @@
+<!-- Ground tile: grass on earth. Repeats sideways every 48 units and scrolls with the gates. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="40" viewBox="0 0 48 40">
+  <rect width="48" height="40" fill="#e0a85a"/>
+  <rect y="11" width="48" height="3" fill="#c98a41"/>
+  <rect width="48" height="8" fill="#6fd14a"/>
+  <path d="M0 8 L6 12 L12 8 L18 12 L24 8 L30 12 L36 8 L42 12 L48 8 Z" fill="#6fd14a"/>
+  <rect width="48" height="2.5" fill="#a5ec6c"/>
+  <rect x="6" y="21" width="16" height="3.5" rx="1.75" fill="#c98a41"/>
+  <rect x="30" y="29" width="10" height="3" rx="1.5" fill="#edc27e"/>
+  <circle cx="38" cy="20" r="2" fill="#c98a41"/>
+  <circle cx="12" cy="32" r="1.6" fill="#edc27e"/>
+</svg>

@@ -17,6 +17,7 @@ import { networkInterfaces } from 'node:os'
 import path from 'node:path'
 import type { Duplex } from 'node:stream'
 import { fileURLToPath } from 'node:url'
+import { flap } from '@tvgame/example-flap/logic'
 import { pictionary } from '@tvgame/example-pictionary/logic'
 import { quiz } from '@tvgame/example-quiz/logic'
 import { reaction } from '@tvgame/example-reaction/logic'
@@ -44,7 +45,7 @@ const probeRoot = [path.join(here, '../../probe/public'), path.join(here, '../..
 // ----- rooms -----------------------------------------------------------------
 
 const rooms = createRoomServer({
-  games: [quiz, pictionary, snakes, reaction],
+  games: [quiz, pictionary, snakes, reaction, flap],
   log(entry) {
     if (entry.level === 'debug' && !debug) return
     const { level, msg, ...rest } = entry

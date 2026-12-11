@@ -1,0 +1,10 @@
+<!-- Far hills. Repeats sideways every 960 units (both ends are at the same height) and drifts by slowly behind the gates. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="120" viewBox="0 0 960 120">
+  <path d="M0 70 C60 30 120 30 180 62 C230 88 270 50 330 40 C400 28 440 76 500 80 C560 84 600 22 680 20 C750 18 790 74 850 78 C900 81 930 76 960 70 L960 120 L0 120 Z" fill="#8fdc8a"/>
+  <path d="M0 98 C80 76 150 104 240 92 C330 80 380 66 470 86 C560 106 640 84 720 78 C810 71 880 108 960 98 L960 120 L0 120 Z" fill="#5cc46a"/>
+  <g fill="#3fa85a">
+    <circle cx="96" cy="92" r="9"/><circle cx="108" cy="88" r="12"/><circle cx="121" cy="93" r="8"/>
+    <circle cx="418" cy="78" r="8"/><circle cx="429" cy="73" r="11"/><circle cx="441" cy="79" r="8"/>
+    <circle cx="742" cy="78" r="10"/><circle cx="756" cy="73" r="13"/><circle cx="770" cy="80" r="9"/>
+  </g>
+</svg>

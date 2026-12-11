@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@tvgame/client": "^0.1.0",
+    "@tvgame/example-flap": "^0.1.0",
     "@tvgame/example-pictionary": "^0.1.0",
     "@tvgame/example-quiz": "^0.1.0",
     "@tvgame/example-reaction": "^0.1.0",

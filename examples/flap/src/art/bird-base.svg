@@ -1,0 +1,9 @@
+<!-- Bird, layer 1 of 3: body and tail. The game tints this layer with the player's colour:
+     white becomes the colour itself, greys become darker shades of it, near-black stays an outline.
+     All bird layers share this 56 x 48 box, with the middle of the body at 0,0 and the bird facing right. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="56" height="48" viewBox="-28 -24 56 48">
+  <path d="M-12 -7 L-26 -13 L-22 -4 L-27 3 L-12 7 Z" fill="#c8c8c8" stroke="#262626" stroke-width="1.6" stroke-linejoin="round"/>
+  <circle r="16" fill="#ffffff"/>
+  <path d="M-15.2 5 A16 16 0 0 0 15.2 5 A26 26 0 0 1 -15.2 5 Z" fill="#d6d6d6"/>
+  <circle r="16" fill="none" stroke="#262626" stroke-width="1.6"/>
+</svg>

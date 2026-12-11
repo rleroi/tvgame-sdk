@@ -1,0 +1,28 @@
+<!-- Gate column: a bundle of three bamboo stalks. The game repeats this tile every 40 units, away from the opening,
+     so the top and bottom rows must match: keep the knots away from both edges. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40" viewBox="0 0 60 40">
+  <rect width="60" height="40" fill="#4fb548"/>
+  <rect x="0" width="20" height="40" fill="#5cc152"/>
+  <rect x="20" width="20" height="40" fill="#4fb548"/>
+  <rect x="40" width="20" height="40" fill="#43a640"/>
+  <rect x="3.5" width="4.5" height="40" fill="#a6ea7c"/>
+  <rect x="23.5" width="4" height="40" fill="#8fdd6a"/>
+  <rect x="43.5" width="3.5" height="40" fill="#74cc5c"/>
+  <rect x="14" width="5" height="40" fill="#43a640"/>
+  <rect x="34" width="5" height="40" fill="#3a9639"/>
+  <rect x="53" width="6" height="40" fill="#318a33"/>
+  <g fill="#256f2b">
+    <rect x="0" width="1.6" height="40"/>
+    <rect x="19.2" width="1.6" height="40"/>
+    <rect x="39.2" width="1.6" height="40"/>
+    <rect x="58.4" width="1.6" height="40"/>
+  </g>
+  <g>
+    <rect x="0" y="9" width="20" height="3.4" rx="1.2" fill="#256f2b"/>
+    <rect x="1.6" y="7.6" width="16.8" height="1.6" fill="#c9f59e"/>
+    <rect x="20" y="27" width="20" height="3.4" rx="1.2" fill="#256f2b"/>
+    <rect x="21.6" y="25.6" width="16.8" height="1.6" fill="#a6ea7c"/>
+    <rect x="40" y="17" width="20" height="3.4" rx="1.2" fill="#256f2b"/>
+    <rect x="41.6" y="15.6" width="16.8" height="1.6" fill="#8fdd6a"/>
+  </g>
+</svg>

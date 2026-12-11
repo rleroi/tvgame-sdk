@@ -280,6 +280,68 @@ test('snakes: phones steer, reversing is harmless, and a crash ends the round', 
   await closeAll(tv, ann, bob)
 })
 
+test('flap: birds fly side by side under their names, a tap jumps, and the round runs until the last one is down', async ({ browser }) => {
+  const tv = await openTv(browser)
+  const ann = await joinPhone(browser, tv.joinUrl, 'Ann')
+  const bob = await joinPhone(browser, tv.joinUrl, 'Bob')
+  const GREEN: [number, number, number] = [0x66, 0xbb, 0x6a] // bird 1
+  const BLUE: [number, number, number] = [0x42, 0xa5, 0xf5] // bird 2
+
+  await ann.page.getByRole('radio', { name: 'Flap' }).click()
+  await ann.page.getByRole('button', { name: 'Start Flap' }).click()
+  await expect(tv.page.getByText('Round 1 of 3')).toBeVisible()
+  await expect(tv.page.getByTestId('flap-overlay')).toHaveText(/^([123]|Go)$/)
+  await expect(ann.page.getByTestId('flap-status')).toHaveText(/^(Starts in [123]|Go)$/)
+  await expect(ann.page.getByRole('button', { name: 'Flap' })).toBeDisabled()
+
+  // During the countdown both birds wait next to each other, at the same height, each with its name above it.
+  const annStart = (await colourBox(tv.page, 'flap-canvas', GREEN))!
+  const bobStart = (await colourBox(tv.page, 'flap-canvas', BLUE))!
+  // Only the plain parts of a body and the letters of a name are exactly the player's colour; shading and outlines are not.
+  expect(annStart.count).toBeGreaterThan(800)
+  expect(bobStart.count).toBeGreaterThan(800)
+  expect(annStart.maxX).toBeLessThan(bobStart.minX)
+  expect(Math.abs(annStart.maxY - bobStart.maxY)).toBeLessThan(30)
+  await tv.page.screenshot({ path: `${shots}/flap-countdown.png` })
+
+  // Go. Ann keeps tapping and stays up; Bob never taps, drops to the ground and is out. The round goes on for Ann.
+  await expect(tv.page.getByTestId('flap-overlay')).toHaveCount(0)
+  const flapButton = ann.page.getByRole('button', { name: 'Flap' })
+  await expect(async () => {
+    if (await flapButton.isEnabled()) await flapButton.click({ timeout: 1000 })
+    await expect(bob.page.getByTestId('flap-status')).toHaveText(/^Crashed after \d+ m$/, { timeout: 100 })
+  }).toPass({ intervals: [100], timeout: 10_000 })
+  await expect(tv.page.locator('.flp-chip-out')).toHaveCount(1)
+  await expect(tv.page.getByTestId('flap-overlay')).toHaveCount(0)
+  await expect(ann.page.getByTestId('flap-status')).toHaveText('Fly as far as you can')
+  await expect(bob.page.getByRole('button', { name: 'Flap' })).toBeDisabled()
+  const annUp = (await colourBox(tv.page, 'flap-canvas', GREEN))!
+  expect(annUp.maxY).toBeLessThan(annStart.maxY)
+  await tv.page.screenshot({ path: `${shots}/flap-running.png` })
+  await ann.page.screenshot({ path: `${shots}/flap-phone.png` })
+
+  // Ann stops tapping. Only when she is down too is the round over; she flew furthest, and the distance is the score.
+  await expect(tv.page.getByTestId('flap-overlay')).toHaveText('Ann flew furthest')
+  await expect(ann.page.getByTestId('flap-status')).toHaveText(/^You flew \d+ m\. Total \d+ m$/)
+  await expect(bob.page.getByTestId('flap-status')).toHaveText(/^You flew \d+ m\. Total \d+ m$/)
+  await expect(tv.page.locator('.flp-chip-out')).toHaveCount(2)
+  const metres = async (chip: number): Promise<number> => Number.parseInt((await tv.page.locator('.flp-chip').nth(chip).locator('.flp-chip-score').textContent()) ?? '', 10)
+  expect(await metres(1)).toBeGreaterThan(5)
+  expect(await metres(0)).toBeGreaterThan(await metres(1))
+  await tv.page.screenshot({ path: `${shots}/flap-round-over.png` })
+
+  // The next round starts by itself, with both birds back in the row.
+  await expect(tv.page.getByText('Round 2 of 3')).toBeVisible()
+  await expect(tv.page.locator('.flp-chip-out')).toHaveCount(0)
+
+  await ann.page.getByRole('button', { name: 'End game' }).click()
+  await ann.page.getByRole('button', { name: 'End for everyone' }).click()
+  await expect(tv.page.getByText('Scan with your phone camera')).toBeVisible()
+
+  expectNoErrors(tv, ann, bob)
+  await closeAll(tv, ann, bob)
+})
+
 test('reaction: a false start, a tap after green, and the result', async ({ browser }) => {
   const tv = await openTv(browser)
   const ann = await joinPhone(browser, tv.joinUrl, 'Ann')

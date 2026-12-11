@@ -1,0 +1,77 @@
+/* Flap on the phone. */
+.flpc {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  /* Fast tapping must never scroll, zoom or select text. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.flpc p {
+  margin: 0;
+}
+
+.flpc-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.flpc-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.flpc-status {
+  min-height: 24px;
+  color: #aab3d1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One button, as large as the screen allows: nobody should have to look down from the TV to find it. */
+.flpc-button {
+  flex: 1 1 auto;
+  width: 100%;
+  border: 0;
+  border-radius: 28px;
+  background: #ffcc33;
+  color: #0f1220;
+  font: inherit;
+  font-size: 56px;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.flpc-button:active:not(:disabled) {
+  transform: scale(0.97);
+  filter: brightness(1.15);
+}
+
+.flpc-button:disabled {
+  background: #2a3157;
+  color: #7f89ab;
+  cursor: default;
+}
+
+.flpc-button:focus-visible {
+  outline: 4px solid #f2f4fb;
+  outline-offset: 3px;
+}
+
+.flpc-tip {
+  color: #7f89ab;
+  font-size: 14px;
+  text-align: center;
+}
