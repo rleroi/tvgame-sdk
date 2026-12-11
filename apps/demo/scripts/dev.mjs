@@ -4,8 +4,12 @@ import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 
 const children = []
-function run(name, command, args) {
-  const child = spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'], shell: process.platform === 'win32' })
+// `shell` is only for commands that are .cmd shims on Windows (npx). A shell joins the command
+// and its arguments unquoted, so a path with a space in it ("C:\Program Files\...") would split.
+function run(name, command, args, { shell = false } = {}) {
+  const child = shell
+    ? spawn([command, ...args].join(' '), { stdio: ['ignore', 'pipe', 'pipe'], shell: true })
+    : spawn(command, args, { stdio: ['ignore', 'pipe', 'pipe'] })
   const tag = (chunk) => String(chunk).split('\n').filter(Boolean).forEach((line) => console.log(`[${name}] ${line}`))
   child.stdout.on('data', tag)
   child.stderr.on('data', tag)
@@ -16,8 +20,9 @@ function run(name, command, args) {
   return child
 }
 
-run('host', 'npx', ['vite', 'build', '-c', 'vite.host.config.ts', '--watch'])
-run('controller', 'npx', ['vite', 'build', '-c', 'vite.controller.config.ts', '--watch'])
+const viaShell = { shell: process.platform === 'win32' }
+run('host', 'npx', ['vite', 'build', '-c', 'vite.host.config.ts', '--watch'], viaShell)
+run('controller', 'npx', ['vite', 'build', '-c', 'vite.controller.config.ts', '--watch'], viaShell)
 
 // The server needs the first builds on disk before it can start.
 const started = Date.now()
